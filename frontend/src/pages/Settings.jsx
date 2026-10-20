@@ -6,7 +6,14 @@ import PageTransition from '../components/PageTransition'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
 import ConfirmDialog from '../components/ConfirmDialog'
-import FrequencySelector, { isSpecificDate } from '../components/FrequencySelector'
+import FrequencySelector, { isSpecificDate, getScheduleLabel } from '../components/FrequencySelector'
+
+
+// Activas primero (A-Z), luego inactivas (A-Z)
+const sortActivities = (list) => [...list].sort((a, b) => {
+    if (a.is_active !== b.is_active) return a.is_active ? -1 : 1
+    return a.title.localeCompare(b.title)
+})
 
 const Settings = () => {
     const [activities, setActivities] = useState([])
@@ -28,7 +35,7 @@ const Settings = () => {
     const fetchActivities = async () => {
         try {
             const { data } = await getActivities()
-            setActivities(data)
+            setActivities(sortActivities(data))
             await syncToday()
         } catch (err) {
             console.error('Error al cargar actividades:', err)
@@ -48,7 +55,7 @@ const Settings = () => {
         setAdding(true)
         try {
             const { data } = await createActivity(newTitle.trim(), newDescription.trim(), newSchedule)
-            setActivities(prev => [...prev, data].sort((a, b) => a.title.localeCompare(b.title)))
+            setActivities(prev => sortActivities([...prev, data]))
             setNewTitle('')
             setNewDescription('')
             setNewSchedule('daily')
@@ -75,7 +82,7 @@ const Settings = () => {
                 description: editDescription.trim() || null,
                 schedule: editSchedule
             })
-            setActivities(prev => prev.map(a => a.id === data.id ? data : a))
+            setActivities(prev => sortActivities(prev.map(a => a.id === data.id ? data : a)))
             setEditingId(null)
         } catch (err) {
             console.error('Error al editar actividad:', err)
@@ -102,7 +109,7 @@ const Settings = () => {
             const { data } = await updateActivity(activity.id, {
                 is_active: !activity.is_active
             })
-            setActivities(prev => prev.map(a => a.id === data.id ? data : a))
+            setActivities(prev => sortActivities(prev.map(a => a.id === data.id ? data : a)))
         } catch (err) {
             console.error('Error al actualizar:', err)
         }
@@ -115,7 +122,7 @@ const Settings = () => {
                 is_active: true,
                 schedule: rescheduleDate
             })
-            setActivities(prev => prev.map(a => a.id === data.id ? data : a))
+            setActivities(prev => sortActivities(prev.map(a => a.id === data.id ? data : a)))
             setRescheduleDialog({ isOpen: false, activity: null })
             setRescheduleDate('')
         } catch (err) {
@@ -297,27 +304,7 @@ const Settings = () => {
                                                     <p className="text-[var(--color-text-disabled)] text-xs mt-[var(--space-0-5)]">{activity.description}</p>
                                                 )}
                                                 <span className="inline-block text-[10px] text-[var(--color-accent-subtle)] bg-[var(--color-accent-bg)] px-[var(--space-1-5)] py-[1px] rounded-[var(--radius-sm)] mt-[var(--space-1)] font-medium">
-                                                    {(() => {
-                                                        const s = activity.schedule
-                                                        if (!s || s === 'daily') return 'Diaria'
-                                                        if (s.startsWith('custom:')) {
-                                                            const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-                                                            const days = s.replace('custom:', '').split(',').map(Number)
-                                                            return days.map(d => dayNames[d]).join(', ')
-                                                        }
-                                                        const labels = {
-                                                            weekdays: 'Lun - Vie',
-                                                            'mon-wed-fri': 'Lun, Mié, Vie',
-                                                            'tue-thu': 'Mar, Jue',
-                                                            weekends: 'Sáb - Dom'
-                                                        }
-                                                        if (labels[s]) return labels[s]
-                                                        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-                                                            const [y, m, d] = s.split('-')
-                                                            return `${d}/${m}/${y}`
-                                                        }
-                                                        return s
-                                                    })()}
+                                                    {getScheduleLabel(activity.schedule)}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-[var(--space-1-5)] flex-shrink-0">
