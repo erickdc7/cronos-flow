@@ -17,6 +17,12 @@ function matchesSchedule(schedule, dateStr) {
         return days.includes(day)
     }
 
+    // Monthly day: 'monthly:15' — months without that day are skipped naturally
+    if (schedule.startsWith('monthly:')) {
+        const monthDay = Number(schedule.replace('monthly:', ''))
+        return date.getDate() === monthDay
+    }
+
     switch (schedule) {
         case 'weekdays':
             return day >= 1 && day <= 5
@@ -46,6 +52,10 @@ function isSpecificDate(schedule) {
  */
 function getScheduleLabel(schedule) {
     if (!schedule || schedule === 'daily') return 'Diaria'
+
+    if (schedule.startsWith('monthly:')) {
+        return `Cada día ${schedule.replace('monthly:', '')}`
+    }
 
     if (schedule.startsWith('custom:')) {
         const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']

@@ -11,6 +11,7 @@ const SCHEDULE_OPTIONS = [
     { value: 'tue-thu', label: 'Mar - Jue' },
     { value: 'weekends', label: 'Sáb - Dom' },
     { value: 'custom-days', label: 'Días de la semana...' },
+    { value: 'monthly-day', label: 'Día del mes...' },
     { value: 'specific', label: 'Día específico' },
 ]
 
@@ -29,6 +30,9 @@ export const isSpecificDate = (schedule) => /^\d{4}-\d{2}-\d{2}$/.test(schedule)
 
 // Check if a schedule value is a custom days-of-week pattern
 export const isCustomDays = (schedule) => typeof schedule === 'string' && schedule.startsWith('custom:')
+
+// Check if a schedule value is a monthly day pattern
+export const isMonthlyDay = (schedule) => typeof schedule === 'string' && schedule.startsWith('monthly:')
 
 // Format date as DD/MM/YYYY for display
 const formatDateDisplay = (dateStr) => {
@@ -60,6 +64,7 @@ const getTodayPlaceholder = () => formatDateDisplay(getTodayStr())
 // Get the schedule label for display
 export const getScheduleLabel = (schedule) => {
     if (!schedule || schedule === 'daily') return 'Diaria'
+    if (isMonthlyDay(schedule)) return `Cada día ${schedule.replace('monthly:', '')}`
     if (isCustomDays(schedule)) {
         const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
         const days = schedule.replace('custom:', '').split(',').map(Number)
@@ -75,6 +80,7 @@ const getModeFromValue = (val, specificOnly) => {
     if (specificOnly) return 'specific'
     if (isSpecificDate(val)) return 'specific'
     if (isCustomDays(val)) return 'custom-days'
+    if (isMonthlyDay(val)) return 'monthly-day'
     return val || 'daily'
 }
 
@@ -94,6 +100,9 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
     const [dateInput, setDateInput] = useState(dateValue ? formatDateDisplay(dateValue) : '')
     const [dateError, setDateError] = useState(false)
     const [selectedDays, setSelectedDays] = useState(getDaysFromValue(value))
+    const [selectedMonthDay, setSelectedMonthDay] = useState(
+        isMonthlyDay(value) ? Number(value.replace('monthly:', '')) : null
+    )
 
     const dropdownRef = useRef(null)
     const calendarRef = useRef(null)
@@ -106,6 +115,10 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
         }
         if (isCustomDays(value)) {
             setSelectedDays(getDaysFromValue(value))
+        }
+
+        if (isMonthlyDay(value)) {
+            setSelectedMonthDay(Number(value.replace('monthly:', '')))
         }
     }, [value, specificOnly])
 
@@ -130,6 +143,14 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
             setDateInput('')
             setDateError(false)
             // Don't call onChange yet — wait for valid date
+        } else if (optionValue === 'monthly-day') {
+            setMode('monthly-day')
+            if (isMonthlyDay(value)) {
+                onChange(value)
+            } else {
+                setSelectedMonthDay(null)
+            }
+            // Don't call onChange until a day is picked
         } else if (optionValue === 'custom-days') {
             setMode('custom-days')
             if (!isCustomDays(value)) {
@@ -143,6 +164,11 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
             setMode(optionValue)
             onChange(optionValue)
         }
+    }
+
+    const handleMonthDaySelect = (dayNumber) => {
+        setSelectedMonthDay(dayNumber)
+        onChange(`monthly:${dayNumber}`)
     }
 
     const handleDayToggle = (dayValue) => {
@@ -203,11 +229,13 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
     // Current displayed label
     const currentLabel = mode === 'specific'
         ? 'Día específico'
-        : mode === 'custom-days'
-            ? (selectedDays.length > 0
-                ? getScheduleLabel(`custom:${[...selectedDays].sort((a, b) => a - b).join(',')}`)
-                : 'Días de la semana...')
-            : (SCHEDULE_OPTIONS.find(o => o.value === mode)?.label || 'Diaria')
+        : mode === 'monthly-day'
+            ? (selectedMonthDay ? `Cada día ${selectedMonthDay}` : 'Día del mes...')
+            : mode === 'custom-days'
+                ? (selectedDays.length > 0
+                    ? getScheduleLabel(`custom:${[...selectedDays].sort((a, b) => a - b).join(',')}`)
+                    : 'Días de la semana...')
+                : (SCHEDULE_OPTIONS.find(o => o.value === mode)?.label || 'Diaria')
 
     return (
         <div className="flex flex-col gap-[var(--space-2)]">
@@ -287,6 +315,40 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
                     {selectedDays.length === 0 && (
                         <p className="text-[var(--color-text-disabled)] text-[11px]">
                             Selecciona al menos un día
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {/* Monthly day selector (only when 'monthly-day' mode) */}
+            {mode === 'monthly-day' && (
+                <div className="flex flex-col gap-[var(--space-2)]">
+                    <div className="grid grid-cols-7 gap-[var(--space-1-5)] w-fit">
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map(dayNumber => (
+                            <button
+                                key={dayNumber}
+                                type="button"
+                                onClick={() => handleMonthDaySelect(dayNumber)}
+                                className={`
+                                    w-9 h-9 rounded-[var(--radius-md)] text-xs font-medium transition-colors-base flex items-center justify-center border
+                                    ${selectedMonthDay === dayNumber
+                                        ? 'bg-[var(--color-accent)] text-[var(--color-zinc-950)] border-[var(--color-accent)]'
+                                        : 'bg-[var(--color-bg-input)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-secondary)]'
+                                    }
+                                `}
+                            >
+                                {dayNumber}
+                            </button>
+                        ))}
+                    </div>
+                    {selectedMonthDay === null && (
+                        <p className="text-[var(--color-text-disabled)] text-[11px]">
+                            Selecciona un día del mes
+                        </p>
+                    )}
+                    {selectedMonthDay >= 29 && (
+                        <p className="text-[var(--color-warning-text)] text-[11px]">
+                            En los meses que no tengan día {selectedMonthDay}, esta actividad no aparecerá.
                         </p>
                     )}
                 </div>
