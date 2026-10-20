@@ -178,7 +178,7 @@ const History = () => {
                                                     `}
                                                 >
                                                     <div className="flex items-center justify-between mb-[var(--space-2)]">
-                                                        <p className={`text-sm font-medium capitalize ${isSelected ? 'text-[var(--color-accent-text-hover)]' : 'text-[var(--color-text-tertiary)'}`}>
+                                                        <p className={`text-sm font-medium capitalize ${isSelected ? 'text-[var(--color-accent-text-hover)]' : 'text-[var(--color-text-tertiary)]'}`}>
                                                             {formatDateShort(log.date)}
                                                         </p>
                                                         <div className="flex items-center gap-[var(--space-2)]">
@@ -238,119 +238,121 @@ const History = () => {
                             </div>
 
                             {/* Day detail */}
-                            <div>
-                                <AnimatePresence mode="wait">
-                                    {loadingDetail ? (
-                                        <motion.div
-                                            key="loading"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] flex items-center justify-center h-48"
-                                        >
-                                            <LoadingSpinner message="" size="small" />
-                                        </motion.div>
-                                    ) : selectedLog ? (
-                                        <motion.div
-                                            key={selectedLog.date}
-                                            initial={shouldReduceMotion ? false : { opacity: 0, x: 8 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            exit={{ opacity: 0, x: -8 }}
-                                            transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-                                            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] sticky top-20 max-h-[600px] overflow-y-auto"
-                                        >
-                                            <h2 className="text-[var(--color-text-secondary)] font-medium text-sm mb-[var(--space-4)] capitalize">
-                                                {formatDate(selectedLog.date)}
-                                            </h2>
+                            <div className="relative md:min-h-[320px]">
+                                <div className="md:absolute md:inset-0">
+                                    <AnimatePresence mode="wait">
+                                        {loadingDetail ? (
+                                            <motion.div
+                                                key="loading"
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                exit={{ opacity: 0 }}
+                                                className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] flex items-center justify-center h-48 md:h-full"
+                                            >
+                                                <LoadingSpinner message="" size="small" />
+                                            </motion.div>
+                                        ) : selectedLog ? (
+                                            <motion.div
+                                                key={selectedLog.date}
+                                                initial={shouldReduceMotion ? false : { opacity: 0, x: 8 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={{ opacity: 0, x: -8 }}
+                                                transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+                                                className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] max-h-[600px] md:max-h-none md:h-full overflow-y-auto"
+                                            >
+                                                <h2 className="text-[var(--color-text-secondary)] font-medium text-sm mb-[var(--space-4)] capitalize">
+                                                    {formatDate(selectedLog.date)}
+                                                </h2>
 
-                                            {selectedEntries.length === 0 ? (
-                                                <div className="flex flex-col items-center text-center py-[var(--space-6)]">
-                                                    <div className="w-11 h-11 rounded-[var(--radius-full)] bg-[var(--color-zinc-800-60)] border border-[var(--color-zinc-700-50)] flex items-center justify-center mb-[var(--space-3)]">
-                                                        <ListPlus className="w-5 h-5 text-[var(--color-text-disabled)]" strokeWidth={1.5} />
+                                                {selectedEntries.length === 0 ? (
+                                                    <div className="flex flex-col items-center text-center py-[var(--space-6)]">
+                                                        <div className="w-11 h-11 rounded-[var(--radius-full)] bg-[var(--color-zinc-800-60)] border border-[var(--color-zinc-700-50)] flex items-center justify-center mb-[var(--space-3)]">
+                                                            <ListPlus className="w-5 h-5 text-[var(--color-text-disabled)]" strokeWidth={1.5} />
+                                                        </div>
+                                                        {isToday(selectedLog.date) ? (
+                                                            <>
+                                                                <p className="text-[var(--color-text-tertiary)] text-sm font-medium mb-[var(--space-1)]">
+                                                                    Aún no registras actividades hoy
+                                                                </p>
+                                                                <p className="text-[var(--color-text-disabled)] text-xs mb-[var(--space-4)] leading-relaxed max-w-[220px]">
+                                                                    No tienes actividades configuradas todavía. Agrega tus rutinas diarias para empezar a llevar un registro.
+                                                                </p>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <p className="text-[var(--color-text-tertiary)] text-sm font-medium mb-[var(--space-1)]">
+                                                                    No se registró ninguna actividad
+                                                                </p>
+                                                                <p className="text-[var(--color-text-disabled)] text-xs mb-[var(--space-4)] leading-relaxed max-w-[220px]">
+                                                                    Este día no tenías actividades configuradas. Agrega tus rutinas diarias para empezar a llevar un registro.
+                                                                </p>
+                                                            </>
+                                                        )}
+                                                        <Link
+                                                            to="/settings"
+                                                            className="text-[var(--color-accent-text)] hover:text-[var(--color-accent-text-hover)] text-xs font-medium transition-colors-base bg-[var(--color-success-bg)] border border-[var(--color-success-border)] px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)]"
+                                                        >
+                                                            Ir a Actividades
+                                                        </Link>
                                                     </div>
-                                                    {isToday(selectedLog.date) ? (
-                                                        <>
-                                                            <p className="text-[var(--color-text-tertiary)] text-sm font-medium mb-[var(--space-1)]">
-                                                                Aún no registras actividades hoy
-                                                            </p>
-                                                            <p className="text-[var(--color-text-disabled)] text-xs mb-[var(--space-4)] leading-relaxed max-w-[220px]">
-                                                                No tienes actividades configuradas todavía. Agrega tus rutinas diarias para empezar a llevar un registro.
-                                                            </p>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <p className="text-[var(--color-text-tertiary)] text-sm font-medium mb-[var(--space-1)]">
-                                                                No se registró ninguna actividad
-                                                            </p>
-                                                            <p className="text-[var(--color-text-disabled)] text-xs mb-[var(--space-4)] leading-relaxed max-w-[220px]">
-                                                                Este día no tenías actividades configuradas. Agrega tus rutinas diarias para empezar a llevar un registro.
-                                                            </p>
-                                                        </>
-                                                    )}
-                                                    <Link
-                                                        to="/settings"
-                                                        className="text-[var(--color-accent-text)] hover:text-[var(--color-accent-text-hover)] text-xs font-medium transition-colors-base bg-[var(--color-success-bg)] border border-[var(--color-success-border)] px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)]"
-                                                    >
-                                                        Ir a Actividades
-                                                    </Link>
-                                                </div>
-                                            ) : (
-                                                <div className="flex flex-col gap-[var(--space-2)]">
-                                                    {selectedEntries.map((entry, index) => (
-                                                        <motion.div
-                                                            key={entry.id}
-                                                            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                                                            animate={{ opacity: 1, y: 0 }}
-                                                            transition={{
-                                                                duration: 0.25,
-                                                                delay: index * 0.04,
-                                                                ease: [0.23, 1, 0.32, 1]
-                                                            }}
-                                                            className={`
+                                                ) : (
+                                                    <div className="flex flex-col gap-[var(--space-2)]">
+                                                        {selectedEntries.map((entry, index) => (
+                                                            <motion.div
+                                                                key={entry.id}
+                                                                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                                                                animate={{ opacity: 1, y: 0 }}
+                                                                transition={{
+                                                                    duration: 0.25,
+                                                                    delay: index * 0.04,
+                                                                    ease: [0.23, 1, 0.32, 1]
+                                                                }}
+                                                                className={`
                                                             flex items-start gap-[var(--space-2-5)] p-[var(--space-2-5)] rounded-[var(--radius-lg)] transition-colors duration-150
                                                             ${entry.done ? 'bg-emerald-950/25' : 'bg-[var(--color-zinc-800-30)]'}
                                                         `}
-                                                        >
-                                                            {entry.done ? (
-                                                                <CheckCircle2 className="w-4 h-4 text-[var(--color-accent-subtle)] flex-shrink-0 mt-0.5" strokeWidth={2} />
-                                                            ) : (
-                                                                <Circle className="w-4 h-4 text-[var(--color-text-disabled)] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                                                            )}
-                                                            <div className="flex-1 min-w-0">
-                                                                <div className="flex items-center gap-[var(--space-2)] flex-wrap">
-                                                                    <p className={`text-sm font-medium ${entry.done ? 'text-[var(--color-text-disabled)] line-through' : 'text-[var(--color-text-secondary)]'}`}>
-                                                                        {entry.title}
-                                                                    </p>
-                                                                    {entry.is_temp && (
-                                                                        <span className="text-xs text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] px-[var(--space-1-5)] py-[var(--space-0-5)] rounded-[var(--radius-full)] font-medium leading-none">
-                                                                            Solo ese día
-                                                                        </span>
+                                                            >
+                                                                {entry.done ? (
+                                                                    <CheckCircle2 className="w-4 h-4 text-[var(--color-accent-subtle)] flex-shrink-0 mt-0.5" strokeWidth={2} />
+                                                                ) : (
+                                                                    <Circle className="w-4 h-4 text-[var(--color-text-disabled)] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                                                                )}
+                                                                <div className="flex-1 min-w-0">
+                                                                    <div className="flex items-center gap-[var(--space-2)] flex-wrap">
+                                                                        <p className={`text-sm font-medium ${entry.done ? 'text-[var(--color-text-disabled)] line-through' : 'text-[var(--color-text-secondary)]'}`}>
+                                                                            {entry.title}
+                                                                        </p>
+                                                                        {entry.is_temp && (
+                                                                            <span className="text-xs text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] px-[var(--space-1-5)] py-[var(--space-0-5)] rounded-[var(--radius-full)] font-medium leading-none">
+                                                                                Solo ese día
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    {entry.note && (
+                                                                        <p className="text-xs text-[var(--color-text-disabled)] mt-[var(--space-1)] italic leading-relaxed">
+                                                                            {entry.note}
+                                                                        </p>
                                                                     )}
                                                                 </div>
-                                                                {entry.note && (
-                                                                    <p className="text-xs text-[var(--color-text-disabled)] mt-[var(--space-1)] italic leading-relaxed">
-                                                                        {entry.note}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        </motion.div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </motion.div>
-                                    ) : (
-                                        <motion.div
-                                            key="empty"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] flex items-center justify-center h-48"
-                                        >
-                                            <p className="text-[var(--color-text-disabled)] text-sm">
-                                                Selecciona un día para ver el detalle
-                                            </p>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
+                                                            </motion.div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </motion.div>
+                                        ) : (
+                                            <motion.div
+                                                key="empty"
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] flex items-center justify-center h-48 md:h-full"
+                                            >
+                                                <p className="text-[var(--color-text-disabled)] text-sm">
+                                                    Selecciona un día para ver el detalle
+                                                </p>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
                             </div>
 
                         </div>
