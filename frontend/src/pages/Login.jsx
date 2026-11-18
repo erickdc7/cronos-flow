@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { supabase } from '../lib/supabase'
+import { describeAuthError } from '../lib/errors'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { Timer, AlertCircle, CheckCircle2 } from 'lucide-react'
@@ -95,7 +96,7 @@ const Login = () => {
                 if (error) throw error
             }
         } catch (err) {
-            setError(err.message)
+            setError(describeAuthError(err))
         } finally {
             setSubmitting(false)
         }
@@ -113,7 +114,7 @@ const Login = () => {
             if (error) throw error
             setSuccess('Revisa tu email, te enviamos un enlace para restablecer tu contraseña.')
         } catch (err) {
-            setError(err.message)
+            setError(describeAuthError(err))
         } finally {
             setForgotSubmitting(false)
         }
@@ -126,7 +127,7 @@ const Login = () => {
             const { error } = await supabase.auth.signInAnonymously()
             if (error) throw error
         } catch (err) {
-            setError(err.message)
+            setError(describeAuthError(err))
         } finally {
             setSubmitting(false)
         }

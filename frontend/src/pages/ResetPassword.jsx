@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { supabase } from '../lib/supabase'
+import { describeAuthError } from '../lib/errors'
 import { Timer, AlertCircle, CheckCircle2 } from 'lucide-react'
 import LoadingSpinner from '../components/LoadingSpinner'
 
@@ -58,7 +59,7 @@ const ResetPassword = () => {
             await supabase.auth.signOut()
             setTimeout(() => navigate('/login'), 2000)
         } catch (err) {
-            setError(err.message)
+            setError(describeAuthError(err))
         } finally {
             setSubmitting(false)
         }
