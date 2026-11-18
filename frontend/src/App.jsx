@@ -9,6 +9,7 @@ import Settings from './pages/Settings'
 import ResetPassword from './pages/ResetPassword'
 import LoadingSpinner from './components/LoadingSpinner'
 import Confirm from './pages/Confirm'
+import Toaster from './components/Toaster'
 
 const AppContent = () => {
   const { user, loading } = useAuth()
@@ -57,6 +58,7 @@ const App = () => {
   return (
     <BrowserRouter>
       <AppContent />
+      <Toaster />
     </BrowserRouter>
   )
 }
