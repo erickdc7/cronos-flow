@@ -163,13 +163,21 @@ const Today = () => {
 
                                 {/* Linear progress bar */}
                                 <div className="flex items-center gap-[var(--space-3)] mt-[var(--space-4)]">
-                                    <div className="flex-1 bg-[var(--color-zinc-800-80)] rounded-[var(--radius-full)] h-1.5 overflow-hidden">
+                                    <div
+                                        role="progressbar"
+                                        aria-label="Progreso del día"
+                                        aria-valuemin={0}
+                                        aria-valuemax={total}
+                                        aria-valuenow={completed}
+                                        aria-valuetext={`${completed} de ${total} actividades completadas`}
+                                        className="flex-1 bg-[var(--color-zinc-800-80)] rounded-[var(--radius-full)] h-1.5 overflow-hidden"
+                                    >
                                         <div
                                             className="bg-[var(--color-accent)] h-1.5 rounded-[var(--radius-full)] transition-width-slowest ease-in-out"
                                             style={{ width: `${percentage}%` }}
                                         />
                                     </div>
-                                    <span className="font-mono text-xs text-[var(--color-text-disabled)] tabular-nums whitespace-nowrap">
+                                    <span aria-hidden="true" className="font-mono text-xs text-[var(--color-text-disabled)] tabular-nums whitespace-nowrap">
                                         {completed}/{total}
                                     </span>
                                 </div>
@@ -216,6 +224,7 @@ const Today = () => {
                                 value={tempTitle}
                                 onChange={(e) => setTempTitle(e.target.value)}
                                 placeholder="Nombre de la actividad..."
+                                aria-label="Nombre de la actividad solo para hoy"
                                 autoFocus
                                 maxLength={50}
                                 className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border border-[var(--color-border)] focus:outline-none focus:border-[var(--color-border-focus)] focus:ring-1 focus:ring-[var(--color-accent-ring)] text-sm mb-[var(--space-3)] transition-colors-base placeholder:text-[var(--color-text-placeholder)]"

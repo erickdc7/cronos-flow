@@ -15,7 +15,7 @@ const ProgressRing = ({ percentage = 0, size = 80, strokeWidth = 6 }) => {
     }, [percentage])
 
     return (
-        <div className="relative inline-flex items-center justify-center">
+        <div aria-hidden="true" className="relative inline-flex items-center justify-center">
             <svg
                 width={size}
                 height={size}

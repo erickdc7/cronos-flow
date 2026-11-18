@@ -8,7 +8,7 @@ const LoadingSpinner = ({ message = 'Cargando...', size = 'default' }) => {
     }
 
     return (
-        <div className="flex flex-col items-center justify-center gap-[var(--space-3)] py-[var(--space-8)]">
+        <div role="status" aria-label={message || 'Cargando'} className="flex flex-col items-center justify-center gap-[var(--space-3)] py-[var(--space-8)]">
             <Loader2
                 className={`${sizeClasses[size]} text-[var(--color-accent-subtle)] animate-spin-smooth`}
                 strokeWidth={2}

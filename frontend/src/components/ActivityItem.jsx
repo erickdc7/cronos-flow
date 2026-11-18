@@ -70,6 +70,10 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             handleSaveNote()
+        } else if (e.key === 'Escape') {
+            e.preventDefault()
+            setNote(entry.note || '')
+            setIsEditingNote(false)
         }
     }
     
@@ -98,7 +102,7 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
                     aria-label={entry.done ? 'Marcar como pendiente' : 'Marcar como completado'}
                 >
                     {entry.done && (
-                        <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                        <Check className="w-3 h-3 text-[var(--color-zinc-950)]" strokeWidth={3.5} />
                     )}
                 </button>
 
@@ -156,6 +160,7 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                                 placeholder="Escribe una anotación..."
+                                aria-label={`Nota de ${entry.title}`}
                                 rows={2}
                                 maxLength={200}
                                 className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-secondary)] text-sm rounded-[var(--radius-lg)] px-[var(--space-3)] py-[var(--space-2)] border border-[var(--color-border)] focus:outline-none focus:border-[var(--color-border-focus)] focus:ring-1 focus:ring-[var(--color-accent-ring)] resize-none transition-colors-base placeholder:text-[var(--color-text-placeholder)]"

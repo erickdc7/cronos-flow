@@ -191,6 +191,8 @@ const History = () => {
                                                 <motion.button
                                                     key={log.id}
                                                     onClick={() => handleSelectDay(log.date)}
+                                                    aria-pressed={isSelected}
+                                                    aria-label={`${formatDate(log.date)}: ${log.completed} de ${log.total} completadas`}
                                                     initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     transition={{
