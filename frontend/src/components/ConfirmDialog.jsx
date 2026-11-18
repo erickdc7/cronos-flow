@@ -1,4 +1,6 @@
+import { useId } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
+import { useDialog } from '../hooks/useDialog'
 import { AlertTriangle } from 'lucide-react'
 
 const ConfirmDialog = ({ 
@@ -10,6 +12,10 @@ const ConfirmDialog = ({
     confirmText = 'Eliminar',
     cancelText = 'Cancelar'
 }) => {
+    const dialogRef = useDialog(isOpen, onClose)
+    const titleId = useId()
+    const messageId = useId()
+
     return (
         <AnimatePresence>
             {isOpen && (
@@ -27,6 +33,12 @@ const ConfirmDialog = ({
                     {/* Dialog */}
                     <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
                         <motion.div
+                            ref={dialogRef}
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-labelledby={titleId}
+                            aria-describedby={messageId}
+                            tabIndex={-1}
                             initial={{ opacity: 0, scale: 0.95, y: 8 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 8 }}
@@ -37,16 +49,16 @@ const ConfirmDialog = ({
                             {/* Icon */}
                             <div className="flex justify-center mb-4">
                                 <div className="w-14 h-14 rounded-[var(--radius-full)] bg-[var(--color-red-500-10)] border border-[var(--color-red-500-20)] flex items-center justify-center">
-                                    <AlertTriangle className="w-7 h-7 text-[var(--color-error)]" strokeWidth={1.5} />
+                                    <AlertTriangle aria-hidden="true" className="w-7 h-7 text-[var(--color-error)]" strokeWidth={1.5} />
                                 </div>
                             </div>
                             
                             {/* Content */}
                             <div className="text-center mb-6">
-                                <h3 className="text-[var(--color-text-primary)] font-semibold text-lg mb-[var(--space-2)]">
+                                <h3 id={titleId} className="text-[var(--color-text-primary)] font-semibold text-lg mb-[var(--space-2)]">
                                     {title}
                                 </h3>
-                                <p className="text-[var(--color-text-muted)] text-sm">
+                                <p id={messageId} className="text-[var(--color-text-muted)] text-sm">
                                     {message}
                                 </p>
                             </div>

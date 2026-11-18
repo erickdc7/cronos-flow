@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getActivities } from '../lib/api'
+import { useDialog } from '../hooks/useDialog'
 import { CalendarDays, Clock, ListTodo, LogOut, AlertTriangle, X } from 'lucide-react'
 
 const navLinks = [
@@ -14,6 +15,7 @@ const Navbar = () => {
     const { user, logout } = useAuth()
     const location = useLocation()
     const [showGuestModal, setShowGuestModal] = useState(false)
+    const guestDialogRef = useDialog(showGuestModal, () => setShowGuestModal(false))
 
     const isActive = (path) => location.pathname === path
     const isGuest = user?.is_anonymous
@@ -134,7 +136,15 @@ const Navbar = () => {
             {/* Guest exit warning modal */}
             {showGuestModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-[var(--space-4)]">
-                    <div className="bg-[var(--color-zinc-900)] border border-[var(--color-zinc-800)] rounded-[var(--radius-xl)] p-[var(--space-6)] max-w-sm w-full relative">
+                    <div
+                        ref={guestDialogRef}
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="guest-exit-title"
+                        aria-describedby="guest-exit-message"
+                        tabIndex={-1}
+                        className="bg-[var(--color-zinc-900)] border border-[var(--color-zinc-800)] rounded-[var(--radius-xl)] p-[var(--space-6)] max-w-sm w-full relative"
+                    >
                         <button
                             onClick={() => setShowGuestModal(false)}
                             aria-label="Cerrar"
@@ -147,19 +157,25 @@ const Navbar = () => {
                             <AlertTriangle className="w-6 h-6 text-[var(--color-warning-text)]" strokeWidth={1.5} />
                         </div>
 
-                        <h2 className="text-[var(--color-text-primary)] font-semibold text-base mb-[var(--space-2)]">
+                        <h2 id="guest-exit-title" className="text-[var(--color-text-primary)] font-semibold text-base mb-[var(--space-2)]">
                             Perderás tus datos
                         </h2>
-                        <p className="text-[var(--color-text-disabled)] text-sm mb-[var(--space-5)] leading-relaxed">
-                            Estás usando una cuenta de invitado. Si salís ahora, todas tus actividades y registros de prueba se perderán para siempre.
+                        <p id="guest-exit-message" className="text-[var(--color-text-muted)] text-sm mb-[var(--space-5)] leading-relaxed">
+                            Estás usando una cuenta de invitado. Si sales ahora, todas tus actividades y registros de prueba se perderán para siempre.
                         </p>
 
                         <div className="flex flex-col gap-2">
                             <button
-                                onClick={handleConfirmExit}
-                                className="w-full min-h-11 bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-semibold py-[var(--space-2-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base disabled:bg-[var(--color-zinc-800-60)] disabled:text-[var(--color-text-disabled-on-bg)] text-sm"
+                                onClick={() => setShowGuestModal(false)}
+                                className="w-full min-h-11 bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-semibold py-[var(--space-2-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base text-sm"
                             >
-                                Salir de todas formas
+                                Seguir en la app
+                            </button>
+                            <button
+                                onClick={handleConfirmExit}
+                                className="w-full min-h-11 text-[var(--color-error)] font-medium py-[var(--space-2-5)] rounded-[var(--radius-lg)] border border-[var(--color-error-border)] hover:bg-[var(--color-error-bg)] transition-colors-base text-sm"
+                            >
+                                Salir y perder mis datos
                             </button>
                         </div>
                     </div>

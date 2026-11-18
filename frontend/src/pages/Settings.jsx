@@ -9,6 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import ErrorState from '../components/ErrorState'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
+import { useDialog } from '../hooks/useDialog'
 import FrequencySelector, { isSpecificDate, getScheduleLabel } from '../components/FrequencySelector'
 
 
@@ -35,6 +36,10 @@ const Settings = () => {
     const [rescheduleDialog, setRescheduleDialog] = useState({ isOpen: false, activity: null })
     const [rescheduleDate, setRescheduleDate] = useState('')
     const shouldReduceMotion = useReducedMotion()
+    const rescheduleRef = useDialog(
+        rescheduleDialog.isOpen,
+        () => setRescheduleDialog({ isOpen: false, activity: null })
+    )
 
     const fetchActivities = async () => {
         setLoading(true)
@@ -207,9 +212,11 @@ const Settings = () => {
                                 <h2 className="text-[var(--color-text-secondary)] font-medium text-sm mb-[var(--space-4)]">Nueva actividad permanente</h2>
                                 <div className="flex flex-col gap-[var(--space-3)]">
                                     <div>
-                                        <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Nombre *</label>
+                                        <label htmlFor="new-activity-title" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Nombre <span aria-hidden="true">*</span></label>
                                         <input
                                             type="text"
+                                            id="new-activity-title"
+                                            required
                                             value={newTitle}
                                             onChange={(e) => setNewTitle(e.target.value)}
                                             placeholder="Nombre de la actividad"
@@ -219,9 +226,10 @@ const Settings = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Descripción</label>
+                                        <label htmlFor="new-activity-description" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Descripción</label>
                                         <input
                                             type="text"
+                                            id="new-activity-description"
                                             value={newDescription}
                                             onChange={(e) => setNewDescription(e.target.value)}
                                             placeholder="Descripción opcional"
@@ -283,7 +291,7 @@ const Settings = () => {
                                     }}
                                     className={`
                                         bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-4)] transition-opacity-base
-                                        ${!activity.is_active ? 'opacity-45' : ''}
+                                        ${!activity.is_active ? 'opacity-60' : ''}
                                     `}
                                 >
                                     {/* Edit mode */}
@@ -291,6 +299,7 @@ const Settings = () => {
                                         <div className="flex flex-col gap-[var(--space-3)]">
                                             <input
                                                 type="text"
+                                                aria-label="Nombre de la actividad"
                                                 value={editTitle}
                                                 onChange={(e) => setEditTitle(e.target.value)}
                                                 autoFocus
@@ -299,6 +308,7 @@ const Settings = () => {
                                             />
                                             <input
                                                 type="text"
+                                                aria-label="Descripción"
                                                 value={editDescription}
                                                 onChange={(e) => setEditDescription(e.target.value)}
                                                 placeholder="Descripción opcional"
@@ -383,12 +393,17 @@ const Settings = () => {
                                 onClick={() => setRescheduleDialog({ isOpen: false, activity: null })}
                             />
                             <motion.div
+                                ref={rescheduleRef}
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="reschedule-title"
+                                tabIndex={-1}
                                 initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                                 className="relative bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-6)] w-full max-w-sm shadow-2xl"
                             >
-                                <h3 className="text-[var(--color-text-primary)] font-semibold text-base mb-[var(--space-1)]">
+                                <h3 id="reschedule-title" className="text-[var(--color-text-primary)] font-semibold text-base mb-[var(--space-1)]">
                                     Reprogramar actividad
                                 </h3>
                                 <p className="text-[var(--color-text-disabled)] text-xs mb-[var(--space-4)]">
