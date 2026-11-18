@@ -56,6 +56,8 @@
   --color-zinc-700: #3f3f46;
   --color-zinc-600: #52525b;
   --color-zinc-500: #71717a;
+  /* Paso intermedio: el gris más tenue que aún da 4.5:1 sobre las superficies oscuras */
+  --color-zinc-450: #8b8b94;
   --color-zinc-400: #a1a1aa;
   --color-zinc-300: #d4d4d8;
   --color-zinc-200: #e4e4e7;
@@ -128,8 +130,8 @@
   --color-text-secondary: var(--color-zinc-200);
   --color-text-tertiary: var(--color-zinc-300);
   --color-text-muted: var(--color-zinc-400);
-  --color-text-disabled: var(--color-zinc-500);
-  --color-text-placeholder: var(--color-zinc-600);
+  --color-text-disabled: var(--color-zinc-450);
+  --color-text-placeholder: var(--color-zinc-450);
   --color-text-disabled-on-bg: var(--color-zinc-400);
 
   /* Borders */
@@ -262,15 +264,30 @@ body {
   outline-offset: 2px;
 }
 
-/* Inputs: sin outline, solo borde al enfocar */
+/* Opciones dentro de un menú recortado: el anillo va por dentro para no cortarse */
+[role="option"]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Inputs: sin outline; al enfocar, el borde pasa al acento y gana 1px de grosor.
+   Se mantiene la idea de "solo borde", pero con contraste suficiente para verse. */
 input:focus,
-input:focus-visible,
 textarea:focus,
+select:focus {
+  outline: none;
+}
+
+input:focus-visible,
 textarea:focus-visible,
-select:focus,
 select:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 1px var(--color-focus);
+}
+
+input[aria-invalid="true"]:focus-visible {
+  border-color: var(--color-red-500);
+  box-shadow: 0 0 0 1px var(--color-red-500);
 }
 
 /* --- Button Tactile Feedback --- */
