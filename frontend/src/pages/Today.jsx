@@ -8,6 +8,9 @@ import ProgressRing from '../components/ProgressRing'
 import PageTransition from '../components/PageTransition'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
+import { describeError } from '../lib/errors'
+import { toast } from '../lib/toast'
 
 const Today = () => {
     const [log, setLog] = useState(null)
@@ -48,6 +51,7 @@ const Today = () => {
     const fetchToday = async () => {
         try {
             setLoading(true)
+            setError(null)
             const { data } = await getToday()
             setLog(data.log)
             const sorted = [...data.entries].sort((a, b) => {
@@ -57,7 +61,7 @@ const Today = () => {
             setEntries(sorted)
         } catch (err) {
             console.error(err)
-            setError('Error al cargar las actividades')
+            setError(describeError(err, 'Inténtalo de nuevo en un momento.'))
         } finally {
             setLoading(false)
         }
@@ -106,6 +110,7 @@ const Today = () => {
             setShowTempForm(false)
         } catch (err) {
             console.error('Error al agregar actividad temporal:', err)
+            toast.error(describeError(err, 'No se pudo agregar la actividad. Inténtalo de nuevo.'))
         } finally {
             setAddingTemp(false)
         }
@@ -130,8 +135,14 @@ const Today = () => {
 
     if (error) {
         return (
-            <div className="min-h-[100dvh] flex items-center justify-center bg-[var(--color-bg)]">
-                <p className="text-[var(--color-error)] text-sm">{error}</p>
+            <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)]">
+                <div className="max-w-2xl mx-auto">
+                    <ErrorState
+                        title="No pudimos cargar tu día"
+                        description={error}
+                        onRetry={fetchToday}
+                    />
+                </div>
             </div>
         )
     }

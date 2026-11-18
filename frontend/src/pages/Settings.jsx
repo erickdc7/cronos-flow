@@ -6,6 +6,9 @@ import PageTransition from '../components/PageTransition'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
 import ConfirmDialog from '../components/ConfirmDialog'
+import ErrorState from '../components/ErrorState'
+import { describeError } from '../lib/errors'
+import { toast } from '../lib/toast'
 import FrequencySelector, { isSpecificDate, getScheduleLabel } from '../components/FrequencySelector'
 
 
@@ -18,6 +21,7 @@ const sortActivities = (list) => [...list].sort((a, b) => {
 const Settings = () => {
     const [activities, setActivities] = useState([])
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState(null)
     const [showForm, setShowForm] = useState(false)
     const [newTitle, setNewTitle] = useState('')
     const [newDescription, setNewDescription] = useState('')
@@ -33,14 +37,24 @@ const Settings = () => {
     const shouldReduceMotion = useReducedMotion()
 
     const fetchActivities = async () => {
+        setLoading(true)
         try {
             const { data } = await getActivities()
             setActivities(sortActivities(data))
-            await syncToday()
+            setLoadError(null)
         } catch (err) {
             console.error('Error al cargar actividades:', err)
+            setLoadError(describeError(err, 'Inténtalo de nuevo en un momento.'))
+            return
         } finally {
             setLoading(false)
+        }
+
+        // La sincronización del día es secundaria: si falla, la lista ya cargó
+        try {
+            await syncToday()
+        } catch (err) {
+            console.error('Error al sincronizar el día:', err)
         }
     }
 
@@ -62,6 +76,7 @@ const Settings = () => {
             setShowForm(false)
         } catch (err) {
             console.error('Error al crear actividad:', err)
+            toast.error(describeError(err, 'No se pudo crear la actividad. Tus datos siguen en el formulario; inténtalo de nuevo.'))
         } finally {
             setAdding(false)
         }
@@ -86,6 +101,7 @@ const Settings = () => {
             setEditingId(null)
         } catch (err) {
             console.error('Error al editar actividad:', err)
+            toast.error(describeError(err, 'No se pudieron guardar los cambios. Inténtalo de nuevo.'))
         }
     }
 
@@ -112,6 +128,7 @@ const Settings = () => {
             setActivities(prev => sortActivities(prev.map(a => a.id === data.id ? data : a)))
         } catch (err) {
             console.error('Error al actualizar:', err)
+            toast.error(describeError(err, `No se pudo ${activity.is_active ? 'desactivar' : 'activar'} "${activity.title}". Inténtalo de nuevo.`))
         }
     }
 
@@ -127,6 +144,7 @@ const Settings = () => {
             setRescheduleDate('')
         } catch (err) {
             console.error('Error al reprogramar:', err)
+            toast.error(describeError(err, 'No se pudo reprogramar la actividad. Inténtalo de nuevo.'))
         }
     }
 
@@ -141,6 +159,8 @@ const Settings = () => {
             setDeleteDialog({ isOpen: false, id: null })
         } catch (err) {
             console.error('Error al eliminar:', err)
+            setDeleteDialog({ isOpen: false, id: null })
+            toast.error(describeError(err, 'No se pudo eliminar la actividad. Inténtalo de nuevo.'))
         }
     }
 
@@ -237,7 +257,13 @@ const Settings = () => {
                     </AnimatePresence>
 
                     {/* Activity list */}
-                    {activities.length === 0 ? (
+                    {loadError ? (
+                        <ErrorState
+                            title="No pudimos cargar tus actividades"
+                            description={loadError}
+                            onRetry={fetchActivities}
+                        />
+                    ) : activities.length === 0 ? (
                         <EmptyState
                             icon={Sparkles}
                             title="No tienes actividades configuradas"

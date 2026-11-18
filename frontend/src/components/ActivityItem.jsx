@@ -3,6 +3,8 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { Check, FileText, X, Zap } from 'lucide-react'
 import { toggleEntry, updateNote, deleteTempEntry } from '../lib/api'
 import ConfirmDialog from './ConfirmDialog'
+import { describeError } from '../lib/errors'
+import { toast } from '../lib/toast'
 
 const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
     const [isEditingNote, setIsEditingNote] = useState(false)
@@ -29,6 +31,7 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
             onUpdate(data)
         } catch (error) {
             console.error('Error al togglear:', error)
+            toast.error(describeError(error, `No se pudo actualizar "${entry.title}". Inténtalo de nuevo.`))
         } finally {
             setLoading(false)
         }
@@ -43,6 +46,7 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
             setIsEditingNote(false)
         } catch (error) {
             console.error('Error al guardar nota:', error)
+            toast.error(describeError(error, 'No se pudo guardar la nota. Tu texto sigue aquí; inténtalo de nuevo.'))
         }
     }
 
@@ -57,6 +61,8 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
             setShowDeleteDialog(false)
         } catch (error) {
             console.error('Error al eliminar:', error)
+            setShowDeleteDialog(false)
+            toast.error(describeError(error, 'No se pudo eliminar la actividad. Inténtalo de nuevo.'))
         }
     }
 

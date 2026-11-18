@@ -7,6 +7,9 @@ import StatsSection from '../components/StatsSection'
 import PageTransition from '../components/PageTransition'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
+import { describeError } from '../lib/errors'
+import { toast } from '../lib/toast'
 
 const PAGE_SIZE = 7
 
@@ -24,6 +27,7 @@ const History = () => {
     const [selectedLog, setSelectedLog] = useState(null)
     const [selectedEntries, setSelectedEntries] = useState([])
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState(null)
     const [loadingDetail, setLoadingDetail] = useState(false)
     const shouldReduceMotion = useReducedMotion()
     const [allStats, setAllStats] = useState([])
@@ -32,6 +36,7 @@ const History = () => {
         setLoading(true)
         try {
             const { data } = await getHistory(page, PAGE_SIZE)
+            setLoadError(null)
             setLogs(data.logs)
             setPagination(data.pagination)
 
@@ -42,6 +47,10 @@ const History = () => {
             })
         } catch (err) {
             console.error('Error al cargar historial:', err)
+            const message = describeError(err, 'Inténtalo de nuevo en un momento.')
+            setLoadError(message)
+            // Si ya hay días en pantalla (cambio de página), se conservan y se avisa
+            if (logs.length > 0) toast.error(message)
         } finally {
             setLoading(false)
         }
@@ -81,6 +90,7 @@ const History = () => {
             setSelectedEntries(data.entries)
         } catch (err) {
             console.error('Error al cargar detalle:', err)
+            toast.error(describeError(err, 'No se pudo cargar el detalle de ese día. Inténtalo de nuevo.'))
         } finally {
             setLoadingDetail(false)
         }
@@ -135,7 +145,14 @@ const History = () => {
 
                     <h1 className="text-[var(--color-text-primary)] text-2xl font-semibold tracking-tight mb-[var(--space-6)]">Historial</h1>
 
-                    {logs.length === 0 ? (
+                    {logs.length === 0 && loadError ? (
+                        <ErrorState
+                            title="No pudimos cargar tu historial"
+                            description={loadError}
+                            onRetry={fetchHistory}
+                            retrying={loading}
+                        />
+                    ) : logs.length === 0 ? (
                         <EmptyState
                             icon={CalendarOff}
                             title="Aún no hay días registrados"
