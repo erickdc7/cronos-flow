@@ -178,9 +178,11 @@ const Login = () => {
                             <h2 className="text-[var(--color-text-secondary)] font-medium text-base mb-[var(--space-5)]">Restablecer contraseña</h2>
                             <form onSubmit={handleForgotPassword} className="flex flex-col gap-[var(--space-4)]">
                                 <div>
-                                    <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Email</label>
+                                    <label htmlFor="forgot-email" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Email</label>
                                     <input
                                         type="email"
+                                        id="forgot-email"
+                                        autoComplete="email"
                                         value={forgotEmail}
                                         onChange={(e) => setForgotEmail(e.target.value)}
                                         required
@@ -191,14 +193,14 @@ const Login = () => {
                                 </div>
 
                                 {error && (
-                                    <div className="flex items-start gap-[var(--space-2)] text-[var(--color-error)] text-sm bg-[var(--color-error-bg)] border border-[var(--color-error-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
+                                    <div role="alert" className="flex items-start gap-[var(--space-2)] text-[var(--color-error)] text-sm bg-[var(--color-error-bg)] border border-[var(--color-error-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
                                         <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={2} />
                                         <span>{error}</span>
                                     </div>
                                 )}
 
                                 {success && (
-                                    <div className="flex items-start gap-[var(--space-2)] text-[var(--color-accent-text)] text-sm bg-[var(--color-success-bg)] border border-[var(--color-success-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
+                                    <div role="status" className="flex items-start gap-[var(--space-2)] text-[var(--color-accent-text)] text-sm bg-[var(--color-success-bg)] border border-[var(--color-success-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
                                         <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={2} />
                                         <span>{success}</span>
                                     </div>
@@ -234,9 +236,11 @@ const Login = () => {
 
                             <form onSubmit={handleSubmit} className="flex flex-col gap-[var(--space-4)]">
                                 <MotionDiv {...formItemProps(0.15)}>
-                                    <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Email</label>
+                                    <label htmlFor="login-email" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Email</label>
                                     <input
                                         type="email"
+                                        id="login-email"
+                                        autoComplete="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
@@ -246,9 +250,11 @@ const Login = () => {
                                 </MotionDiv>
 
                                 <MotionDiv {...formItemProps(0.2)}>
-                                    <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Contraseña</label>
+                                    <label htmlFor="login-password" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Contraseña</label>
                                     <input
                                         type="password"
+                                        id="login-password"
+                                        autoComplete={isRegister ? 'new-password' : 'current-password'}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         required
@@ -259,9 +265,11 @@ const Login = () => {
 
                                 {isRegister && (
                                     <MotionDiv {...formItemProps(0.25)}>
-                                        <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Confirmar contraseña</label>
+                                        <label htmlFor="login-confirm-password" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Confirmar contraseña</label>
                                         <input
                                             type="password"
+                                            id="login-confirm-password"
+                                            autoComplete="new-password"
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
                                             required={isRegister}
@@ -272,14 +280,14 @@ const Login = () => {
                                 )}
 
                                 {error && (
-                                    <div className="flex items-start gap-[var(--space-2)] text-[var(--color-error)] text-sm bg-[var(--color-error-bg)] border border-[var(--color-error-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
+                                    <div role="alert" className="flex items-start gap-[var(--space-2)] text-[var(--color-error)] text-sm bg-[var(--color-error-bg)] border border-[var(--color-error-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
                                         <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={2} />
                                         <span>{error}</span>
                                     </div>
                                 )}
 
                                 {success && (
-                                    <div className="flex items-start gap-[var(--space-2)] text-[var(--color-accent-text)] text-sm bg-[var(--color-success-bg)] border border-[var(--color-success-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
+                                    <div role="status" className="flex items-start gap-[var(--space-2)] text-[var(--color-accent-text)] text-sm bg-[var(--color-success-bg)] border border-[var(--color-success-border)] px-[var(--space-3-5)] py-[var(--space-2-5)] rounded-[var(--radius-lg)]">
                                         <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={2} />
                                         <span>{success}</span>
                                     </div>

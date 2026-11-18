@@ -108,9 +108,11 @@ const ResetPassword = () => {
 
                     <form onSubmit={handleSubmit} className="flex flex-col gap-[var(--space-4)]">
                         <div>
-                            <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Nueva contraseña</label>
+                            <label htmlFor="reset-password" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Nueva contraseña</label>
                             <input
                                 type="password"
+                                id="reset-password"
+                                autoComplete="new-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
@@ -121,9 +123,11 @@ const ResetPassword = () => {
                         </div>
 
                         <div>
-                            <label className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Confirmar contraseña</label>
+                            <label htmlFor="reset-confirm-password" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Confirmar contraseña</label>
                             <input
                                 type="password"
+                                id="reset-confirm-password"
+                                autoComplete="new-password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 required
