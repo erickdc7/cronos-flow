@@ -285,6 +285,25 @@ button:active:not(:disabled):not(.no-press),
   transform: scale(0.97);
 }
 
+/* --- Touch target ---
+   Amplía la zona táctil a 44px sin cambiar el tamaño visual del control.
+   Solo en punteros gruesos (dedo); con ratón el control se queda como está. */
+.tap-target {
+  position: relative;
+}
+
+@media (pointer: coarse) {
+  .tap-target::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* --- Input base --- */
 input,
 textarea,

@@ -87,7 +87,7 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
                     onClick={handleToggle}
                     disabled={loading}
                     className={`
-                        w-[22px] h-[22px] rounded-[var(--radius-full)] border-2 flex items-center justify-center
+                        tap-target w-[22px] h-[22px] rounded-[var(--radius-full)] border-2 flex items-center justify-center
                         transition-colors-base flex-shrink-0
                         ${entry.done
                             ? 'bg-[var(--color-accent)] border-[var(--color-accent)]'
@@ -118,8 +118,10 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
 
                 <button
                     onClick={() => setIsEditingNote(!isEditingNote)}
-                    className="text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] transition-colors-base p-1 rounded-[var(--radius-md)] hover:bg-[var(--color-bg-surface)]"
+                    className={`max-sm:w-11 max-sm:h-11 max-sm:-my-[11px] flex items-center justify-center flex-shrink-0 ${entry.is_temp ? '' : 'max-sm:-mr-[var(--space-2-5)] '}text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] transition-colors-base p-1 rounded-[var(--radius-md)] hover:bg-[var(--color-bg-surface)]`}
                     title={entry.note ? 'Editar nota' : 'Agregar nota'}
+                    aria-label={`${entry.note ? 'Editar nota de' : 'Agregar nota a'} ${entry.title}`}
+                    aria-expanded={isEditingNote}
                 >
                     <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
@@ -128,8 +130,9 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
                 {entry.is_temp && (
                     <button
                         onClick={handleDeleteClick}
-                        className="text-[var(--color-text-disabled)] hover:text-[var(--color-error)] transition-colors-base p-1 rounded-[var(--radius-md)] hover:bg-[var(--color-error-bg)]"
+                        className="max-sm:w-11 max-sm:h-11 max-sm:-my-[11px] flex items-center justify-center flex-shrink-0 max-sm:-ml-[var(--space-3)] max-sm:-mr-[var(--space-2-5)] text-[var(--color-text-disabled)] hover:text-[var(--color-error)] transition-colors-base p-1 rounded-[var(--radius-md)] hover:bg-[var(--color-error-bg)]"
                         title="Eliminar actividad"
+                        aria-label={`Eliminar ${entry.title}`}
                     >
                         <X className="w-3.5 h-3.5" strokeWidth={2} />
                     </button>
@@ -160,7 +163,7 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
                             <div className="flex gap-[var(--space-2)] mt-[var(--space-2)]">
                                 <button
                                     onClick={handleSaveNote}
-                                    className="text-xs bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-zinc-950)] font-medium px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] transition-colors-base"
+                                    className="max-sm:min-h-11 max-sm:px-[var(--space-4)] text-xs bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-zinc-950)] font-medium px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] transition-colors-base"
                                 >
                                     Guardar
                                 </button>
@@ -169,7 +172,7 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
                                         setNote(entry.note || '')
                                         setIsEditingNote(false)
                                     }}
-                                    className="text-xs text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] transition-colors-base"
+                                    className="max-sm:min-h-11 max-sm:px-[var(--space-4)] text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] transition-colors-base"
                                 >
                                     Cancelar
                                 </button>

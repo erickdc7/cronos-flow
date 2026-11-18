@@ -10,6 +10,10 @@ const tabs = [
     { id: 'line', label: 'Tendencia', icon: TrendingUp },
 ]
 
+// Etiquetas del heatmap en español (la librería trae inglés por defecto)
+const MONTH_LABELS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+const WEEKDAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+
 // Read CSS variable values at runtime
 const getCSSColor = (varName) => {
     return getComputedStyle(document.documentElement).getPropertyValue(varName).trim()
@@ -157,15 +161,16 @@ const StatsSection = ({ stats }) => {
                         key={id}
                         onClick={() => setActiveTab(id)}
                         className={`
-                            flex items-center gap-[var(--space-1-5)] px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-md)] text-xs font-medium transition-colors-base
+                            flex items-center gap-[var(--space-1-5)] max-sm:min-h-11 px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-md)] text-xs font-medium transition-colors-base
                             ${activeTab === id
                                 ? 'bg-[var(--color-bg-nav-active)] text-[var(--color-text-primary)]'
-                                : 'text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)]'
+                                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
                             }
                         `}
+                        aria-pressed={activeTab === id}
                     >
                         <Icon className="w-3.5 h-3.5" strokeWidth={activeTab === id ? 2 : 1.5} />
-                        <span className="hidden sm:inline">{label}</span>
+                        <span>{label}</span>
                     </button>
                 ))}
             </div>
@@ -183,6 +188,8 @@ const StatsSection = ({ stats }) => {
                             classForValue={classForValue}
                             titleForValue={titleForValue}
                             showWeekdayLabels
+                            monthLabels={MONTH_LABELS}
+                            weekdayLabels={WEEKDAY_LABELS}
                             gutterSize={3}
                         />
                         {/* Legend */}

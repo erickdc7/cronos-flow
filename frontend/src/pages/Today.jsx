@@ -135,7 +135,7 @@ const Today = () => {
 
     if (error) {
         return (
-            <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)]">
+            <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-24">
                 <div className="max-w-2xl mx-auto">
                     <ErrorState
                         title="No pudimos cargar tu día"
@@ -150,7 +150,7 @@ const Today = () => {
 
 
     return (
-        <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)]">
+        <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-24">
             <PageTransition>
                 <div className="max-w-2xl mx-auto">
 
@@ -224,7 +224,7 @@ const Today = () => {
                                 <button
                                     type="submit"
                                     disabled={addingTemp}
-                                    className="text-sm bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-medium px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base disabled:bg-[var(--color-zinc-800-60)] disabled:text-[var(--color-text-disabled-on-bg)]"
+                                    className="max-sm:min-h-11 text-sm bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-medium px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base disabled:bg-[var(--color-zinc-800-60)] disabled:text-[var(--color-text-disabled-on-bg)]"
                                 >
                                     Agregar
                                 </button>
@@ -234,7 +234,7 @@ const Today = () => {
                                         setShowTempForm(false)
                                         setTempTitle('')
                                     }}
-                                    className="text-sm text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-lg)] transition-colors-base"
+                                    className="max-sm:min-h-11 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-lg)] transition-colors-base"
                                 >
                                     Cancelar
                                 </button>
@@ -243,7 +243,7 @@ const Today = () => {
                     ) : (
                         <button
                             onClick={() => setShowTempForm(true)}
-                            className="w-full flex items-center justify-center gap-[var(--space-2)] border border-dashed border-[var(--color-zinc-800)] hover:border-[var(--color-border-hover)] text-[var(--color-text-disabled)] hover:text-[var(--color-text-muted)] rounded-[var(--radius-xl)] py-[var(--space-3)] text-sm transition-colors-base hover:bg-[var(--color-bg-elevated)]"
+                            className="w-full flex items-center justify-center gap-[var(--space-2)] border border-dashed border-[var(--color-zinc-800)] hover:border-[var(--color-border-hover)] text-[var(--color-text-disabled)] hover:text-[var(--color-text-muted)] rounded-[var(--radius-xl)] py-[var(--space-3)] min-h-12 text-sm transition-colors-base hover:bg-[var(--color-bg-elevated)]"
                         >
                             <Plus className="w-4 h-4" strokeWidth={2} />
                             Agregar actividad solo para hoy
