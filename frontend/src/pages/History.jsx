@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { CheckCircle2, Circle, CalendarOff, ChevronLeft, ChevronRight, ListPlus } from 'lucide-react'
@@ -31,6 +31,7 @@ const History = () => {
     const [loadingDetail, setLoadingDetail] = useState(false)
     const shouldReduceMotion = useReducedMotion()
     const [allStats, setAllStats] = useState([])
+    const detailRef = useRef(null)
 
     const fetchHistory = async () => {
         setLoading(true)
@@ -82,8 +83,19 @@ const History = () => {
         return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
     }, [page])
 
+    // En pantallas de una columna el detalle queda debajo de la lista:
+    // al elegir un día se lleva la vista hasta él para que el toque tenga respuesta.
+    const revealDetail = () => {
+        if (!detailRef.current || window.matchMedia('(min-width: 768px)').matches) return
+        detailRef.current.scrollIntoView({
+            behavior: shouldReduceMotion ? 'auto' : 'smooth',
+            block: 'start'
+        })
+    }
+
     const handleSelectDay = async (date) => {
         setLoadingDetail(true)
+        requestAnimationFrame(revealDetail)
         try {
             const { data } = await getHistoryByDate(date)
             setSelectedLog(data.log)
@@ -139,7 +151,7 @@ const History = () => {
     }
 
     return (
-        <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)]">
+        <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-24">
             <PageTransition>
                 <div className="max-w-4xl mx-auto">
 
@@ -225,7 +237,7 @@ const History = () => {
                                             type="button"
                                             onClick={handlePreviousPage}
                                             disabled={!pagination.hasPreviousPage || loading}
-                                            className="w-9 h-9 rounded-lg border border-zinc-800/70 bg-zinc-900/40 text-zinc-500 flex items-center justify-center transition-colors duration-200 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-900/70 disabled:opacity-40 disabled:hover:border-zinc-800/70 disabled:hover:text-zinc-500 disabled:hover:bg-zinc-900/40"
+                                            className="w-9 h-9 max-sm:w-11 max-sm:h-11 rounded-lg border border-zinc-800/70 bg-zinc-900/40 text-zinc-500 flex items-center justify-center transition-colors duration-200 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-900/70 disabled:opacity-40 disabled:hover:border-zinc-800/70 disabled:hover:text-zinc-500 disabled:hover:bg-zinc-900/40"
                                             aria-label="Ver d&iacute;as m&aacute;s recientes"
                                         >
                                             <ChevronLeft className="w-4 h-4" strokeWidth={2} />
@@ -245,7 +257,7 @@ const History = () => {
                                             type="button"
                                             onClick={handleNextPage}
                                             disabled={!pagination.hasNextPage || loading}
-                                            className="w-9 h-9 rounded-lg border border-zinc-800/70 bg-zinc-900/40 text-zinc-500 flex items-center justify-center transition-colors duration-200 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-900/70 disabled:opacity-40 disabled:hover:border-zinc-800/70 disabled:hover:text-zinc-500 disabled:hover:bg-zinc-900/40"
+                                            className="w-9 h-9 max-sm:w-11 max-sm:h-11 rounded-lg border border-zinc-800/70 bg-zinc-900/40 text-zinc-500 flex items-center justify-center transition-colors duration-200 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-900/70 disabled:opacity-40 disabled:hover:border-zinc-800/70 disabled:hover:text-zinc-500 disabled:hover:bg-zinc-900/40"
                                             aria-label="Ver d&iacute;as anteriores"
                                         >
                                             <ChevronRight className="w-4 h-4" strokeWidth={2} />
@@ -255,7 +267,10 @@ const History = () => {
                             </div>
 
                             {/* Day detail */}
-                            <div className="relative md:min-h-[320px]">
+                            <div
+                                ref={detailRef}
+                                className={`relative md:min-h-[320px] scroll-mt-20 ${!selectedLog && !loadingDetail ? 'max-md:hidden' : ''}`}
+                            >
                                 <div className="md:absolute md:inset-0">
                                     <AnimatePresence mode="wait">
                                         {loadingDetail ? (
@@ -275,7 +290,7 @@ const History = () => {
                                                 animate={{ opacity: 1, x: 0 }}
                                                 exit={{ opacity: 0, x: -8 }}
                                                 transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-                                                className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] max-h-[600px] md:max-h-none md:h-full overflow-y-auto"
+                                                className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] md:h-full md:overflow-y-auto"
                                             >
                                                 <h2 className="text-[var(--color-text-secondary)] font-medium text-sm mb-[var(--space-4)] capitalize">
                                                     {formatDate(selectedLog.date)}
