@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { es } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
@@ -16,13 +16,13 @@ const SCHEDULE_OPTIONS = [
 ]
 
 const WEEK_DAYS = [
-    { value: 1, label: 'L' },
-    { value: 2, label: 'M' },
-    { value: 3, label: 'X' },
-    { value: 4, label: 'J' },
-    { value: 5, label: 'V' },
-    { value: 6, label: 'S' },
-    { value: 0, label: 'D' },
+    { value: 1, label: 'L', name: 'Lunes' },
+    { value: 2, label: 'M', name: 'Martes' },
+    { value: 3, label: 'X', name: 'Miércoles' },
+    { value: 4, label: 'J', name: 'Jueves' },
+    { value: 5, label: 'V', name: 'Viernes' },
+    { value: 6, label: 'S', name: 'Sábado' },
+    { value: 0, label: 'D', name: 'Domingo' },
 ]
 
 // Check if a schedule value is a specific date
@@ -105,7 +105,58 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
     )
 
     const dropdownRef = useRef(null)
+    const triggerRef = useRef(null)
     const calendarRef = useRef(null)
+    const labelId = useId()
+    const listboxId = useId()
+
+    // Al abrir el menú, el foco va a la opción activa para poder moverse con flechas
+    useEffect(() => {
+        if (!dropdownOpen) return
+        const options = dropdownRef.current?.querySelectorAll('[role="option"]')
+        const selected = dropdownRef.current?.querySelector('[role="option"][aria-selected="true"]')
+        ;(selected || options?.[0])?.focus()
+    }, [dropdownOpen])
+
+    const closeDropdown = () => {
+        setDropdownOpen(false)
+        triggerRef.current?.focus()
+    }
+
+    const handleDropdownKeyDown = (e) => {
+        if (!dropdownOpen) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault()
+                setDropdownOpen(true)
+            }
+            return
+        }
+
+        const options = [...dropdownRef.current.querySelectorAll('[role="option"]')]
+        const index = options.indexOf(document.activeElement)
+
+        if (e.key === 'Escape') {
+            // Solo cierra el menú, no el diálogo que lo contenga
+            e.preventDefault()
+            e.stopPropagation()
+            e.nativeEvent.stopImmediatePropagation()
+            closeDropdown()
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            options[(index + 1) % options.length]?.focus()
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            options[(index - 1 + options.length) % options.length]?.focus()
+        } else if (e.key === 'Home') {
+            e.preventDefault()
+            options[0]?.focus()
+        } else if (e.key === 'End') {
+            e.preventDefault()
+            options[options.length - 1]?.focus()
+        } else if (e.key === 'Tab') {
+            setDropdownOpen(false)
+        }
+    }
 
     // Sync mode when value changes externally
     useEffect(() => {
@@ -137,7 +188,7 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
     }, [])
 
     const handleOptionSelect = (optionValue) => {
-        setDropdownOpen(false)
+        closeDropdown()
         if (optionValue === 'specific') {
             setMode('specific')
             setDateInput('')
@@ -240,16 +291,21 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
     return (
         <div className="flex flex-col gap-[var(--space-2)]">
             {!specificOnly && (
-                <label className="text-[var(--color-text-muted)] text-xs font-medium">
+                <label id={labelId} className="text-[var(--color-text-muted)] text-xs font-medium">
                     Frecuencia
                 </label>
             )}
 
             {/* Custom Dropdown — hidden in specificOnly mode */}
             {!specificOnly && (
-                <div className="relative" ref={dropdownRef}>
+                <div className="relative" ref={dropdownRef} onKeyDown={handleDropdownKeyDown}>
                     <button
+                        ref={triggerRef}
                         type="button"
+                        aria-haspopup="listbox"
+                        aria-expanded={dropdownOpen}
+                        aria-controls={dropdownOpen ? listboxId : undefined}
+                        aria-labelledby={labelId}
                         onClick={() => setDropdownOpen(prev => !prev)}
                         className={`
                             no-press w-full flex items-center justify-between bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border text-sm transition-colors-base text-left
@@ -265,16 +321,23 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
 
                     {/* Dropdown menu */}
                     {dropdownOpen && (
-                        <div className="absolute z-50 mt-[var(--space-1)] w-full bg-[var(--color-zinc-900)] border border-[var(--color-border)] rounded-[var(--radius-lg)] shadow-2xl overflow-hidden">
+                        <div
+                            id={listboxId}
+                            role="listbox"
+                            aria-labelledby={labelId}
+                            className="absolute z-50 mt-[var(--space-1)] w-full bg-[var(--color-zinc-900)] border border-[var(--color-border)] rounded-[var(--radius-lg)] shadow-2xl overflow-hidden"
+                        >
                             {SCHEDULE_OPTIONS.map((opt) => {
                                 const isActive = mode === opt.value
                                 return (
                                     <button
                                         key={opt.value}
                                         type="button"
+                                        role="option"
+                                        aria-selected={isActive}
                                         onClick={() => handleOptionSelect(opt.value)}
                                         className={`
-                                            w-full flex items-center justify-between px-[var(--space-3-5)] py-[var(--space-2-5)] text-sm transition-colors duration-150 text-left
+                                            no-press max-sm:min-h-11 w-full flex items-center justify-between px-[var(--space-3-5)] py-[var(--space-2-5)] text-sm transition-colors duration-150 text-left
                                             ${isActive
                                                 ? 'bg-[var(--color-accent-bg)] text-[var(--color-accent-text)]'
                                                 : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)]'
@@ -299,6 +362,8 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
                             <button
                                 key={day.value}
                                 type="button"
+                                aria-label={day.name}
+                                aria-pressed={selectedDays.includes(day.value)}
                                 onClick={() => handleDayToggle(day.value)}
                                 className={`
                                     w-9 h-9 rounded-full text-xs font-semibold transition-colors-base flex items-center justify-center border
@@ -328,6 +393,8 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
                             <button
                                 key={dayNumber}
                                 type="button"
+                                aria-label={`Día ${dayNumber}`}
+                                aria-pressed={selectedMonthDay === dayNumber}
                                 onClick={() => handleMonthDaySelect(dayNumber)}
                                 className={`
                                     w-9 h-9 rounded-[var(--radius-md)] text-xs font-medium transition-colors-base flex items-center justify-center border
@@ -364,6 +431,9 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
                             onChange={handleDateInputChange}
                             onBlur={handleDateInputBlur}
                             placeholder={getTodayPlaceholder()}
+                            aria-label="Fecha (día/mes/año)"
+                            aria-invalid={dateError}
+                            inputMode="numeric"
                             maxLength={10}
                             className={`w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border text-sm transition-colors-base placeholder:text-[var(--color-text-placeholder)] pr-10
                                 ${dateError
@@ -376,14 +446,16 @@ const FrequencySelector = ({ value = 'daily', onChange, specificOnly = false }) 
                         <button
                             type="button"
                             onClick={() => setShowCalendar(prev => !prev)}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] transition-colors-base rounded-[var(--radius-md)]"
+                            aria-label={showCalendar ? 'Cerrar calendario' : 'Abrir calendario'}
+                            aria-expanded={showCalendar}
+                            className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] transition-colors-base rounded-[var(--radius-md)]"
                         >
                             <CalendarDays className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                     </div>
 
                     {dateError && (
-                        <p className="text-red-400 text-[11px]">
+                        <p role="alert" className="text-red-400 text-[11px]">
                             Ingresa una fecha válida (DD/MM/AAAA) que no sea pasada
                         </p>
                     )}
