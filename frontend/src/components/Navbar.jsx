@@ -47,21 +47,22 @@ const Navbar = () => {
                 <div className="max-w-4xl mx-auto flex items-center justify-between px-[var(--space-4)] sm:px-[var(--space-6)] h-16">
 
                     {/* Logo */}
-                    <Link to="/" className="flex items-center gap-2 group">
+                    <Link to="/" className="flex items-center gap-2 min-h-11 group">
                         <div className="w-8 h-8 rounded-[var(--radius-lg)] flex items-center justify-center overflow-hidden">
                             <img src="/favicon.png" alt="Cronos Flow" className="w-8 h-8 object-contain" />
                         </div>
-                        <span className="text-[var(--color-text-primary)] font-semibold text-sm tracking-tight hidden sm:block">
+                        <span className="text-[var(--color-text-primary)] font-semibold text-sm tracking-tight">
                             Cronos Flow
                         </span>
                     </Link>
 
-                    {/* Navigation Links */}
-                    <div className="flex items-center gap-1">
+                    {/* Navigation Links (desktop / tablet) */}
+                    <div className="hidden sm:flex items-center gap-1">
                         {navLinks.map(({ to, label, icon: Icon }) => (
                             <Link
                                 key={to}
                                 to={to}
+                                aria-current={isActive(to) ? 'page' : undefined}
                                 className={`
                                     relative flex items-center gap-[var(--space-1-5)] px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-lg)] text-sm font-medium
                                     transition-colors duration-200
@@ -72,7 +73,7 @@ const Navbar = () => {
                                 `}
                             >
                                 <Icon className="w-4 h-4" strokeWidth={isActive(to) ? 2 : 1.5} />
-                                <span className="hidden sm:inline">{label}</span>
+                                <span>{label}</span>
                             </Link>
                         ))}
                     </div>
@@ -90,8 +91,9 @@ const Navbar = () => {
                         )}
                         <button
                             onClick={handleLogoutClick}
-                            className="flex items-center gap-[var(--space-1-5)] text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] transition-colors-base text-sm px-[var(--space-2)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-zinc-900-40)]"
+                            className="flex items-center justify-center gap-[var(--space-1-5)] max-sm:min-w-11 max-sm:min-h-11 max-sm:-mr-[var(--space-2)] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] transition-colors-base text-sm px-[var(--space-2)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-zinc-900-40)]"
                             title="Cerrar sesión"
+                            aria-label="Cerrar sesión"
                         >
                             <LogOut className="w-4 h-4" strokeWidth={1.5} />
                             <span className="hidden sm:inline text-xs">Salir</span>
@@ -101,13 +103,42 @@ const Navbar = () => {
                 </div>
             </nav>
 
+            {/* Bottom tab bar (mobile): destinos al alcance del pulgar, con etiqueta */}
+            <nav
+                aria-label="Navegación principal"
+                className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--color-zinc-950-80)] backdrop-blur-xl border-t border-[var(--color-border)] pb-[env(safe-area-inset-bottom)]"
+            >
+                <div className="flex">
+                    {navLinks.map(({ to, label, icon: Icon }) => (
+                        <Link
+                            key={to}
+                            to={to}
+                            aria-current={isActive(to) ? 'page' : undefined}
+                            className={`
+                                flex-1 flex flex-col items-center justify-center gap-[var(--space-1)] h-14 text-[11px] font-medium transition-colors-base
+                                ${isActive(to)
+                                    ? 'text-[var(--color-text-primary)]'
+                                    : 'text-[var(--color-text-muted)]'
+                                }
+                            `}
+                        >
+                            <span className={`flex items-center justify-center w-12 h-7 rounded-[var(--radius-full)] transition-colors-base ${isActive(to) ? 'bg-[var(--color-bg-nav-active)]' : ''}`}>
+                                <Icon className="w-[18px] h-[18px]" strokeWidth={isActive(to) ? 2 : 1.5} />
+                            </span>
+                            {label}
+                        </Link>
+                    ))}
+                </div>
+            </nav>
+
             {/* Guest exit warning modal */}
             {showGuestModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-[var(--space-4)]">
                     <div className="bg-[var(--color-zinc-900)] border border-[var(--color-zinc-800)] rounded-[var(--radius-xl)] p-[var(--space-6)] max-w-sm w-full relative">
                         <button
                             onClick={() => setShowGuestModal(false)}
-                            className="absolute top-4 right-4 text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] transition-colors-base"
+                            aria-label="Cerrar"
+                            className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] transition-colors-base"
                         >
                             <X className="w-4 h-4" strokeWidth={2} />
                         </button>
@@ -126,7 +157,7 @@ const Navbar = () => {
                         <div className="flex flex-col gap-2">
                             <button
                                 onClick={handleConfirmExit}
-                                className="w-full bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-semibold py-[var(--space-2-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base disabled:bg-[var(--color-zinc-800-60)] disabled:text-[var(--color-text-disabled-on-bg)] text-sm"
+                                className="w-full min-h-11 bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-semibold py-[var(--space-2-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base disabled:bg-[var(--color-zinc-800-60)] disabled:text-[var(--color-text-disabled-on-bg)] text-sm"
                             >
                                 Salir de todas formas
                             </button>

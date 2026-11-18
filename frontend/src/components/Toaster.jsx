@@ -22,7 +22,7 @@ const Toaster = () => {
 
     return (
         <div
-            className="fixed bottom-[var(--space-4)] inset-x-0 z-[60] flex flex-col items-center gap-[var(--space-2)] px-[var(--space-4)] pointer-events-none"
+            className="fixed bottom-[var(--space-4)] max-sm:bottom-[calc(var(--space-16)+env(safe-area-inset-bottom))] inset-x-0 z-[60] flex flex-col items-center gap-[var(--space-2)] px-[var(--space-4)] pointer-events-none"
             aria-live="assertive"
             aria-atomic="false"
         >
