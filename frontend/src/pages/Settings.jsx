@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Plus, Pencil, Trash2, ToggleLeft, ToggleRight, Sparkles } from 'lucide-react'
+import { Plus, Pencil, Trash2, ToggleLeft, ToggleRight, Sparkles, ChevronDown } from 'lucide-react'
 import { getActivities, createActivity, updateActivity, deleteActivity, syncToday } from '../lib/api'
 import PageTransition from '../components/PageTransition'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -35,7 +35,9 @@ const Settings = () => {
     const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, id: null })
     const [rescheduleDialog, setRescheduleDialog] = useState({ isOpen: false, activity: null })
     const [rescheduleDate, setRescheduleDate] = useState('')
+    const [showInactive, setShowInactive] = useState(false)
     const shouldReduceMotion = useReducedMotion()
+    const sectionId = useId()
     const rescheduleRef = useDialog(
         rescheduleDialog.isOpen,
         () => setRescheduleDialog({ isOpen: false, activity: null })
@@ -131,6 +133,9 @@ const Settings = () => {
                 is_active: !activity.is_active
             })
             setActivities(prev => sortActivities(prev.map(a => a.id === data.id ? data : a)))
+            if (!data.is_active && !showInactive) {
+                toast.success(`"${data.title}" se desactivó. La encuentras en Inactivas.`)
+            }
         } catch (err) {
             console.error('Error al actualizar:', err)
             toast.error(describeError(err, `No se pudo ${activity.is_active ? 'desactivar' : 'activar'} "${activity.title}". Inténtalo de nuevo.`))
@@ -176,6 +181,117 @@ const Settings = () => {
             </div>
         )
     }
+
+    // Grupos: lo que se repite, lo que ocurre un solo día y lo que está apagado
+    const routines = activities.filter(a => a.is_active && !isSpecificDate(a.schedule))
+    const dated = activities
+        .filter(a => a.is_active && isSpecificDate(a.schedule))
+        .sort((a, b) => a.schedule.localeCompare(b.schedule))
+    const inactive = activities.filter(a => !a.is_active)
+
+    const renderActivity = (activity, index) => (
+                                <motion.div
+                                    key={activity.id}
+                                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{
+                                        duration: 0.3,
+                                        delay: Math.min(index, 8) * 0.04,
+                                        ease: [0.23, 1, 0.32, 1]
+                                    }}
+                                    className={`
+                                        bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-4)] transition-opacity-base
+                                        ${!activity.is_active ? 'opacity-60' : ''}
+                                    `}
+                                >
+                                    {/* Edit mode */}
+                                    {editingId === activity.id ? (
+                                        <div className="flex flex-col gap-[var(--space-3)]">
+                                            <input
+                                                type="text"
+                                                aria-label="Nombre de la actividad"
+                                                value={editTitle}
+                                                onChange={(e) => setEditTitle(e.target.value)}
+                                                autoFocus
+                                                maxLength={50}
+                                                className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border border-[var(--color-border)] focus:outline-none focus:border-[var(--color-border-focus)] focus:ring-1 focus:ring-[var(--color-accent-ring)] text-sm transition-colors-base"
+                                            />
+                                            <input
+                                                type="text"
+                                                aria-label="Descripción"
+                                                value={editDescription}
+                                                onChange={(e) => setEditDescription(e.target.value)}
+                                                placeholder="Descripción opcional"
+                                                maxLength={150}
+                                                className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border border-[var(--color-border)] focus:outline-none focus:border-[var(--color-border-focus)] focus:ring-1 focus:ring-[var(--color-accent-ring)] text-sm transition-colors-base placeholder:text-[var(--color-text-placeholder)]"
+                                            />
+                                            <FrequencySelector value={editSchedule} onChange={setEditSchedule} />
+                                            <div className="flex gap-[var(--space-2)]">
+                                                <button
+                                                    onClick={() => handleSaveEdit(activity.id)}
+                                                    className="max-sm:min-h-11 max-sm:px-[var(--space-4)] text-xs bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-medium px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base"
+                                                >
+                                                    Guardar
+                                                </button>
+                                                <button
+                                                    onClick={() => setEditingId(null)}
+                                                    className="max-sm:min-h-11 max-sm:px-[var(--space-4)] text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] transition-colors-base"
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        /* View mode */
+                                        <div className="flex items-center gap-[var(--space-3)]">
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-[var(--color-text-secondary)] text-sm font-medium sm:truncate max-sm:break-words">{activity.title}</p>
+                                                {activity.description && (
+                                                    <p className="text-[var(--color-text-disabled)] text-xs mt-[var(--space-0-5)]">{activity.description}</p>
+                                                )}
+                                                <span className="inline-block text-[10px] text-[var(--color-accent-subtle)] bg-[var(--color-accent-bg)] px-[var(--space-1-5)] py-[1px] rounded-[var(--radius-sm)] mt-[var(--space-1)] font-medium">
+                                                    {getScheduleLabel(activity.schedule)}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-[var(--space-1-5)] max-sm:gap-0 max-sm:-mr-[var(--space-2-5)] flex-shrink-0">
+                                                <button
+                                                    onClick={() => handleStartEdit(activity)}
+                                                    className="max-sm:w-11 max-sm:h-11 flex items-center justify-center p-[var(--space-1-5)] text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] rounded-md hover:bg-[var(--color-bg-surface)] transition-colors-base"
+                                                    title="Editar"
+                                                    aria-label={`Editar ${activity.title}`}
+                                                >
+                                                    <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleToggleActive(activity)}
+                                                    role="switch"
+                                                    aria-checked={activity.is_active}
+                                                    aria-label={`${activity.title}: activa`}
+                                                    className={`max-sm:w-11 max-sm:h-11 flex items-center justify-center p-[var(--space-1-5)] rounded-md transition-colors-base ${activity.is_active
+                                                        ? 'text-[var(--color-accent-subtle)] hover:bg-[var(--color-accent-bg)]'
+                                                        : 'text-[var(--color-text-disabled)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-muted)]'
+                                                        }`}
+                                                    title={activity.is_active ? 'Desactivar' : 'Activar'}
+                                                >
+                                                    {activity.is_active ? (
+                                                        <ToggleRight className="w-5 h-5" strokeWidth={1.5} />
+                                                    ) : (
+                                                        <ToggleLeft className="w-5 h-5" strokeWidth={1.5} />
+                                                    )}
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeleteClick(activity.id)}
+                                                    className="max-sm:w-11 max-sm:h-11 flex items-center justify-center p-[var(--space-1-5)] text-[var(--color-text-disabled)] hover:text-[var(--color-error)] rounded-md hover:bg-[var(--color-error-bg)] transition-colors-base"
+                                                    title="Eliminar"
+                                                    aria-label={`Eliminar ${activity.title}`}
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </motion.div>
+    )
 
     return (
         <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-24">
@@ -278,110 +394,64 @@ const Settings = () => {
                             description='Agrega tus rutinas diarias con el botón "Nueva"'
                         />
                     ) : (
-                        <div className="flex flex-col gap-[var(--space-2-5)]">
-                            {activities.map((activity, index) => (
-                                <motion.div
-                                    key={activity.id}
-                                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{
-                                        duration: 0.3,
-                                        delay: index * 0.04,
-                                        ease: [0.23, 1, 0.32, 1]
-                                    }}
-                                    className={`
-                                        bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-4)] transition-opacity-base
-                                        ${!activity.is_active ? 'opacity-60' : ''}
-                                    `}
-                                >
-                                    {/* Edit mode */}
-                                    {editingId === activity.id ? (
-                                        <div className="flex flex-col gap-[var(--space-3)]">
-                                            <input
-                                                type="text"
-                                                aria-label="Nombre de la actividad"
-                                                value={editTitle}
-                                                onChange={(e) => setEditTitle(e.target.value)}
-                                                autoFocus
-                                                maxLength={50}
-                                                className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border border-[var(--color-border)] focus:outline-none focus:border-[var(--color-border-focus)] focus:ring-1 focus:ring-[var(--color-accent-ring)] text-sm transition-colors-base"
-                                            />
-                                            <input
-                                                type="text"
-                                                aria-label="Descripción"
-                                                value={editDescription}
-                                                onChange={(e) => setEditDescription(e.target.value)}
-                                                placeholder="Descripción opcional"
-                                                maxLength={150}
-                                                className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border border-[var(--color-border)] focus:outline-none focus:border-[var(--color-border-focus)] focus:ring-1 focus:ring-[var(--color-accent-ring)] text-sm transition-colors-base placeholder:text-[var(--color-text-placeholder)]"
-                                            />
-                                            <FrequencySelector value={editSchedule} onChange={setEditSchedule} />
-                                            <div className="flex gap-[var(--space-2)]">
-                                                <button
-                                                    onClick={() => handleSaveEdit(activity.id)}
-                                                    className="max-sm:min-h-11 max-sm:px-[var(--space-4)] text-xs bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-medium px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base"
-                                                >
-                                                    Guardar
-                                                </button>
-                                                <button
-                                                    onClick={() => setEditingId(null)}
-                                                    className="max-sm:min-h-11 max-sm:px-[var(--space-4)] text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] transition-colors-base"
-                                                >
-                                                    Cancelar
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        /* View mode */
-                                        <div className="flex items-center gap-[var(--space-3)]">
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-[var(--color-text-secondary)] text-sm font-medium sm:truncate max-sm:break-words">{activity.title}</p>
-                                                {activity.description && (
-                                                    <p className="text-[var(--color-text-disabled)] text-xs mt-[var(--space-0-5)]">{activity.description}</p>
-                                                )}
-                                                <span className="inline-block text-[10px] text-[var(--color-accent-subtle)] bg-[var(--color-accent-bg)] px-[var(--space-1-5)] py-[1px] rounded-[var(--radius-sm)] mt-[var(--space-1)] font-medium">
-                                                    {getScheduleLabel(activity.schedule)}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-[var(--space-1-5)] max-sm:gap-0 max-sm:-mr-[var(--space-2-5)] flex-shrink-0">
-                                                <button
-                                                    onClick={() => handleStartEdit(activity)}
-                                                    className="max-sm:w-11 max-sm:h-11 flex items-center justify-center p-[var(--space-1-5)] text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] rounded-md hover:bg-[var(--color-bg-surface)] transition-colors-base"
-                                                    title="Editar"
-                                                    aria-label={`Editar ${activity.title}`}
-                                                >
-                                                    <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleToggleActive(activity)}
-                                                    role="switch"
-                                                    aria-checked={activity.is_active}
-                                                    aria-label={`${activity.title}: activa`}
-                                                    className={`max-sm:w-11 max-sm:h-11 flex items-center justify-center p-[var(--space-1-5)] rounded-md transition-colors-base ${activity.is_active
-                                                        ? 'text-[var(--color-accent-subtle)] hover:bg-[var(--color-accent-bg)]'
-                                                        : 'text-[var(--color-text-disabled)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-muted)]'
-                                                        }`}
-                                                    title={activity.is_active ? 'Desactivar' : 'Activar'}
-                                                >
-                                                    {activity.is_active ? (
-                                                        <ToggleRight className="w-5 h-5" strokeWidth={1.5} />
-                                                    ) : (
-                                                        <ToggleLeft className="w-5 h-5" strokeWidth={1.5} />
-                                                    )}
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeleteClick(activity.id)}
-                                                    className="max-sm:w-11 max-sm:h-11 flex items-center justify-center p-[var(--space-1-5)] text-[var(--color-text-disabled)] hover:text-[var(--color-error)] rounded-md hover:bg-[var(--color-error-bg)] transition-colors-base"
-                                                    title="Eliminar"
-                                                    aria-label={`Eliminar ${activity.title}`}
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                                                </button>
-                                            </div>
+                        <div className="flex flex-col gap-[var(--space-8)]">
+                            {routines.length > 0 && (
+                                <section aria-labelledby={`${sectionId}-routines`}>
+                                    <div className="flex items-baseline justify-between gap-[var(--space-3)] mb-[var(--space-3)]">
+                                        <h2 id={`${sectionId}-routines`} className="text-[var(--color-text-secondary)] text-sm font-semibold">
+                                            Rutinas
+                                            <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{routines.length}</span>
+                                        </h2>
+                                        <p className="text-[var(--color-text-disabled)] text-xs text-right">Se repiten según su frecuencia</p>
+                                    </div>
+                                    <div className="flex flex-col gap-[var(--space-2-5)]">
+                                        {routines.map(renderActivity)}
+                                    </div>
+                                </section>
+                            )}
+
+                            {dated.length > 0 && (
+                                <section aria-labelledby={`${sectionId}-dated`}>
+                                    <div className="flex items-baseline justify-between gap-[var(--space-3)] mb-[var(--space-3)]">
+                                        <h2 id={`${sectionId}-dated`} className="text-[var(--color-text-secondary)] text-sm font-semibold">
+                                            Con fecha
+                                            <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{dated.length}</span>
+                                        </h2>
+                                        <p className="text-[var(--color-text-disabled)] text-xs text-right">Aparecen un solo día, la más próxima primero</p>
+                                    </div>
+                                    <div className="flex flex-col gap-[var(--space-2-5)]">
+                                        {dated.map(renderActivity)}
+                                    </div>
+                                </section>
+                            )}
+
+                            {inactive.length > 0 && (
+                                <section aria-labelledby={`${sectionId}-inactive`}>
+                                    <h2 id={`${sectionId}-inactive`} className="text-sm font-semibold">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowInactive(prev => !prev)}
+                                            aria-expanded={showInactive}
+                                            aria-controls={`${sectionId}-inactive-list`}
+                                            className="no-press w-full min-h-11 flex items-center justify-between gap-[var(--space-3)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors-base"
+                                        >
+                                            <span>
+                                                Inactivas
+                                                <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{inactive.length}</span>
+                                            </span>
+                                            <span className="flex items-center gap-[var(--space-2)] text-xs font-normal text-[var(--color-text-disabled)]">
+                                                {showInactive ? 'Ocultar' : 'Mostrar'}
+                                                <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform-base ${showInactive ? 'rotate-180' : ''}`} strokeWidth={2} />
+                                            </span>
+                                        </button>
+                                    </h2>
+                                    {showInactive && (
+                                        <div id={`${sectionId}-inactive-list`} className="flex flex-col gap-[var(--space-2-5)] mt-[var(--space-1)]">
+                                            {inactive.map(renderActivity)}
                                         </div>
                                     )}
-                                </motion.div>
-                            ))}
+                                </section>
+                            )}
                         </div>
                     )}
 
