@@ -1,6 +1,6 @@
 import { useState, useEffect, useId } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Plus, Pencil, Trash2, ToggleLeft, ToggleRight, Sparkles, ChevronDown } from 'lucide-react'
+import { Plus, Pencil, Trash2, ToggleLeft, ToggleRight, Sparkles, Search, X, ChevronDown, SearchX } from 'lucide-react'
 import { getActivities, createActivity, updateActivity, deleteActivity, syncToday } from '../lib/api'
 import PageTransition from '../components/PageTransition'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -19,6 +19,13 @@ const sortActivities = (list) => [...list].sort((a, b) => {
     return a.title.localeCompare(b.title)
 })
 
+// Búsqueda sin distinguir mayúsculas ni tildes
+const normalizeText = (text = '') =>
+    text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+// A partir de cuántas actividades vale la pena mostrar el buscador
+const SEARCH_THRESHOLD = 6
+
 const Settings = () => {
     const [activities, setActivities] = useState([])
     const [loading, setLoading] = useState(true)
@@ -35,6 +42,7 @@ const Settings = () => {
     const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, id: null })
     const [rescheduleDialog, setRescheduleDialog] = useState({ isOpen: false, activity: null })
     const [rescheduleDate, setRescheduleDate] = useState('')
+    const [query, setQuery] = useState('')
     const [showInactive, setShowInactive] = useState(false)
     const shouldReduceMotion = useReducedMotion()
     const sectionId = useId()
@@ -183,11 +191,21 @@ const Settings = () => {
     }
 
     // Grupos: lo que se repite, lo que ocurre un solo día y lo que está apagado
-    const routines = activities.filter(a => a.is_active && !isSpecificDate(a.schedule))
-    const dated = activities
+    const normalizedQuery = normalizeText(query.trim())
+    const isSearching = normalizedQuery.length > 0
+    const visible = isSearching
+        ? activities.filter(a =>
+            normalizeText(a.title).includes(normalizedQuery) ||
+            normalizeText(a.description || '').includes(normalizedQuery))
+        : activities
+    const routines = visible.filter(a => a.is_active && !isSpecificDate(a.schedule))
+    const dated = visible
         .filter(a => a.is_active && isSpecificDate(a.schedule))
         .sort((a, b) => a.schedule.localeCompare(b.schedule))
-    const inactive = activities.filter(a => !a.is_active)
+    const inactive = visible.filter(a => !a.is_active)
+    const visibleCount = visible.length
+    // Al buscar, las inactivas que coinciden se muestran siempre
+    const inactiveOpen = showInactive || isSearching
 
     const renderActivity = (activity, index) => (
                                 <motion.div
@@ -394,65 +412,111 @@ const Settings = () => {
                             description='Agrega tus rutinas diarias con el botón "Nueva"'
                         />
                     ) : (
-                        <div className="flex flex-col gap-[var(--space-8)]">
-                            {routines.length > 0 && (
-                                <section aria-labelledby={`${sectionId}-routines`}>
-                                    <div className="flex items-baseline justify-between gap-[var(--space-3)] mb-[var(--space-3)]">
-                                        <h2 id={`${sectionId}-routines`} className="text-[var(--color-text-secondary)] text-sm font-semibold">
-                                            Rutinas
-                                            <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{routines.length}</span>
-                                        </h2>
-                                        <p className="text-[var(--color-text-disabled)] text-xs text-right">Se repiten según su frecuencia</p>
-                                    </div>
-                                    <div className="flex flex-col gap-[var(--space-2-5)]">
-                                        {routines.map(renderActivity)}
-                                    </div>
-                                </section>
-                            )}
-
-                            {dated.length > 0 && (
-                                <section aria-labelledby={`${sectionId}-dated`}>
-                                    <div className="flex items-baseline justify-between gap-[var(--space-3)] mb-[var(--space-3)]">
-                                        <h2 id={`${sectionId}-dated`} className="text-[var(--color-text-secondary)] text-sm font-semibold">
-                                            Con fecha
-                                            <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{dated.length}</span>
-                                        </h2>
-                                        <p className="text-[var(--color-text-disabled)] text-xs text-right">Aparecen un solo día, la más próxima primero</p>
-                                    </div>
-                                    <div className="flex flex-col gap-[var(--space-2-5)]">
-                                        {dated.map(renderActivity)}
-                                    </div>
-                                </section>
-                            )}
-
-                            {inactive.length > 0 && (
-                                <section aria-labelledby={`${sectionId}-inactive`}>
-                                    <h2 id={`${sectionId}-inactive`} className="text-sm font-semibold">
+                        <>
+                            {activities.length > SEARCH_THRESHOLD && (
+                                <div className="relative mb-[var(--space-6)]">
+                                    <Search aria-hidden="true" className="absolute left-[var(--space-3-5)] top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-disabled)] pointer-events-none" strokeWidth={1.5} />
+                                    <input
+                                        type="text"
+                                        value={query}
+                                        onChange={(e) => setQuery(e.target.value)}
+                                        placeholder="Buscar actividad"
+                                        aria-label="Buscar actividad"
+                                        className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] pl-10 pr-11 py-[var(--space-2-5)] border border-[var(--color-border)] text-sm transition-colors-base placeholder:text-[var(--color-text-placeholder)]"
+                                    />
+                                    {query && (
                                         <button
                                             type="button"
-                                            onClick={() => setShowInactive(prev => !prev)}
-                                            aria-expanded={showInactive}
-                                            aria-controls={`${sectionId}-inactive-list`}
-                                            className="no-press w-full min-h-11 flex items-center justify-between gap-[var(--space-3)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors-base"
+                                            onClick={() => setQuery('')}
+                                            aria-label="Borrar búsqueda"
+                                            className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] rounded-[var(--radius-md)] transition-colors-base"
                                         >
-                                            <span>
-                                                Inactivas
-                                                <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{inactive.length}</span>
-                                            </span>
-                                            <span className="flex items-center gap-[var(--space-2)] text-xs font-normal text-[var(--color-text-disabled)]">
-                                                {showInactive ? 'Ocultar' : 'Mostrar'}
-                                                <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform-base ${showInactive ? 'rotate-180' : ''}`} strokeWidth={2} />
-                                            </span>
+                                            <X className="w-4 h-4" strokeWidth={2} />
                                         </button>
-                                    </h2>
-                                    {showInactive && (
-                                        <div id={`${sectionId}-inactive-list`} className="flex flex-col gap-[var(--space-2-5)] mt-[var(--space-1)]">
-                                            {inactive.map(renderActivity)}
-                                        </div>
                                     )}
-                                </section>
+                                </div>
                             )}
-                        </div>
+
+                            {isSearching && visibleCount === 0 ? (
+                                <EmptyState
+                                    icon={SearchX}
+                                    title={`Nada coincide con "${query.trim()}"`}
+                                    description="Prueba con otra palabra o revisa cómo está escrita."
+                                    action={
+                                        <button
+                                            type="button"
+                                            onClick={() => setQuery('')}
+                                            className="min-h-10 text-sm font-medium text-[var(--color-text-primary)] bg-[var(--color-bg-input)] border border-[var(--color-zinc-700)] hover:border-[var(--color-zinc-600)] hover:bg-[var(--color-zinc-800)] px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-lg)] transition-colors-base"
+                                        >
+                                            Ver todas
+                                        </button>
+                                    }
+                                />
+                            ) : (
+                                <div className="flex flex-col gap-[var(--space-8)]">
+                                    {routines.length > 0 && (
+                                        <section aria-labelledby={`${sectionId}-routines`}>
+                                            <div className="flex items-baseline justify-between gap-[var(--space-3)] mb-[var(--space-3)]">
+                                                <h2 id={`${sectionId}-routines`} className="text-[var(--color-text-secondary)] text-sm font-semibold">
+                                                    Rutinas
+                                                    <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{routines.length}</span>
+                                                </h2>
+                                                <p className="text-[var(--color-text-disabled)] text-xs text-right">Se repiten según su frecuencia</p>
+                                            </div>
+                                            <div className="flex flex-col gap-[var(--space-2-5)]">
+                                                {routines.map(renderActivity)}
+                                            </div>
+                                        </section>
+                                    )}
+
+                                    {dated.length > 0 && (
+                                        <section aria-labelledby={`${sectionId}-dated`}>
+                                            <div className="flex items-baseline justify-between gap-[var(--space-3)] mb-[var(--space-3)]">
+                                                <h2 id={`${sectionId}-dated`} className="text-[var(--color-text-secondary)] text-sm font-semibold">
+                                                    Con fecha
+                                                    <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{dated.length}</span>
+                                                </h2>
+                                                <p className="text-[var(--color-text-disabled)] text-xs text-right">Aparecen un solo día, la más próxima primero</p>
+                                            </div>
+                                            <div className="flex flex-col gap-[var(--space-2-5)]">
+                                                {dated.map(renderActivity)}
+                                            </div>
+                                        </section>
+                                    )}
+
+                                    {inactive.length > 0 && (
+                                        <section aria-labelledby={`${sectionId}-inactive`}>
+                                            <h2 id={`${sectionId}-inactive`} className="text-sm font-semibold">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowInactive(prev => !prev)}
+                                                    aria-expanded={inactiveOpen}
+                                                    aria-controls={`${sectionId}-inactive-list`}
+                                                    disabled={isSearching}
+                                                    className="no-press w-full min-h-11 flex items-center justify-between gap-[var(--space-3)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors-base disabled:cursor-default"
+                                                >
+                                                    <span>
+                                                        Inactivas
+                                                        <span className="font-mono text-xs font-normal text-[var(--color-text-disabled)] tabular-nums ml-[var(--space-2)]">{inactive.length}</span>
+                                                    </span>
+                                                    <span className="flex items-center gap-[var(--space-2)] text-xs font-normal text-[var(--color-text-disabled)]">
+                                                        {!isSearching && (inactiveOpen ? 'Ocultar' : 'Mostrar')}
+                                                        {!isSearching && (
+                                                            <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform-base ${inactiveOpen ? 'rotate-180' : ''}`} strokeWidth={2} />
+                                                        )}
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            {inactiveOpen && (
+                                                <div id={`${sectionId}-inactive-list`} className="flex flex-col gap-[var(--space-2-5)] mt-[var(--space-1)]">
+                                                    {inactive.map(renderActivity)}
+                                                </div>
+                                            )}
+                                        </section>
+                                    )}
+                                </div>
+                            )}
+                        </>
                     )}
 
                     {/* Reschedule Modal */}
