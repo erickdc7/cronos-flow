@@ -125,6 +125,61 @@ router.get('/stats', async (req, res) => {
     }
 })
 
+// GET /api/history/streaks — racha por actividad (días programados seguidos cumplidos)
+// `streak` cuenta solo hasta ayer: el cliente suma 1 si la actividad ya se marcó hoy,
+// así el día en curso nunca rompe una racha que todavía se puede mantener.
+router.get('/streaks', async (req, res) => {
+    const userId = req.user.id
+
+    try {
+        const { data: logs, error } = await supabase
+            .from('daily_logs')
+            .select('date, log_entries(done, is_temp, activity_id)')
+            .eq('user_id', userId)
+            .order('date', { ascending: true })
+
+        if (error) throw error
+
+        const { data: activities, error: activitiesError } = await supabase
+            .from('activities')
+            .select('id, schedule')
+            .eq('user_id', userId)
+            .eq('is_active', true)
+
+        if (activitiesError) throw activitiesError
+
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: req.timezone })
+        const scheduleById = new Map((activities || []).map(a => [a.id, a.schedule || 'daily']))
+        const streaks = new Map((activities || []).map(a => [a.id, { current: 0, best: 0 }]))
+
+        for (const log of logs || []) {
+            if (log.date >= today) continue
+
+            for (const entry of log.log_entries || []) {
+                if (entry.is_temp || !entry.activity_id) continue
+                const streak = streaks.get(entry.activity_id)
+                if (!streak) continue
+                if (!matchesSchedule(scheduleById.get(entry.activity_id), log.date)) continue
+
+                streak.current = entry.done ? streak.current + 1 : 0
+                if (streak.current > streak.best) streak.best = streak.current
+            }
+        }
+
+        res.json(
+            [...streaks.entries()].map(([activity_id, { current, best }]) => ({
+                activity_id,
+                streak: current,
+                best
+            }))
+        )
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ error: 'Error al obtener las rachas' })
+    }
+})
+
 // GET /api/history/:date — detalle de un día específico
 router.get('/:date', async (req, res) => {
     const userId = req.user.id
