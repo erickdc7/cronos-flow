@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { LayoutGroup, useReducedMotion } from 'motion/react'
 import confetti from 'canvas-confetti'
 import { Plus, ListChecks } from 'lucide-react'
-import { getToday, addTempEntry } from '../lib/api'
+import { getToday, addTempEntry, getStreaks } from '../lib/api'
 import ActivityItem from '../components/ActivityItem'
 import ProgressRing from '../components/ProgressRing'
 import PageTransition from '../components/PageTransition'
@@ -21,6 +21,7 @@ const Today = () => {
     const [showTempForm, setShowTempForm] = useState(false)
     const [tempTitle, setTempTitle] = useState('')
     const [addingTemp, setAddingTemp] = useState(false)
+    const [streaks, setStreaks] = useState({})
 
     // Stats
     const completed = entries.filter(e => e.done).length
@@ -70,6 +71,18 @@ const Today = () => {
     useEffect(() => {
         fetchToday()
         // eslint-disable-next-line react-hooks/set-state-in-effect
+    }, [])
+
+    // Rachas por actividad: es un dato secundario, si falla el día se usa igual
+    useEffect(() => {
+        let cancelled = false
+        getStreaks()
+            .then(({ data }) => {
+                if (cancelled) return
+                setStreaks(Object.fromEntries(data.map(s => [s.activity_id, s.streak])))
+            })
+            .catch((err) => console.error('Error al cargar rachas:', err))
+        return () => { cancelled = true }
     }, [])
 
     useEffect(() => {
@@ -204,6 +217,7 @@ const Today = () => {
                                     <ActivityItem
                                         key={entry.id}
                                         entry={entry}
+                                        streak={entry.activity_id ? streaks[entry.activity_id] : undefined}
                                         onUpdate={handleUpdate}
                                         onDelete={handleDelete}
                                         index={index}

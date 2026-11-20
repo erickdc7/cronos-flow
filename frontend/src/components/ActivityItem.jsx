@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Check, FileText, X, Zap } from 'lucide-react'
+import { Check, FileText, X, Zap, Flame } from 'lucide-react'
 import { toggleEntry, updateNote, deleteTempEntry } from '../lib/api'
 import ConfirmDialog from './ConfirmDialog'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 
-const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
+const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
     const [isEditingNote, setIsEditingNote] = useState(false)
     const [note, setNote] = useState(entry.note || '')
     const [loading, setLoading] = useState(false)
@@ -66,6 +66,9 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
         }
     }
 
+    // La racha llega contada hasta ayer; hoy suma en cuanto se marca
+    const streakDays = typeof streak === 'number' ? streak + (entry.done ? 1 : 0) : 0
+
     const handleKeyDown = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
@@ -112,6 +115,17 @@ const ActivityItem = ({ entry, onUpdate, onDelete, index = 0 }) => {
                 `}>
                     {entry.title}
                 </span>
+
+                {streakDays >= 2 && (
+                    <span
+                        title={`Racha: ${streakDays} veces seguidas`}
+                        className={`flex items-center gap-[var(--space-0-5)] font-mono text-xs tabular-nums flex-shrink-0 ${entry.done ? 'text-[var(--color-accent-text)]' : 'text-[var(--color-text-disabled)]'}`}
+                    >
+                        <Flame aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        {streakDays}
+                        <span className="sr-only"> veces seguidas</span>
+                    </span>
+                )}
 
                 {entry.is_temp && (
                     <span className="flex items-center gap-1 text-[11px] text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-full)] font-medium">
