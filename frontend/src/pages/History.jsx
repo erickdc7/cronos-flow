@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { CheckCircle2, Circle, CalendarOff, ChevronLeft, ChevronRight, ListPlus } from 'lucide-react'
 import { getHistory, getHistoryByDate, getHistoryStats } from '../lib/api'
 import StatsSection from '../components/StatsSection'
+import StatsSummary from '../components/StatsSummary'
 import PageTransition from '../components/PageTransition'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
@@ -156,6 +157,8 @@ const History = () => {
                 <div className="max-w-4xl mx-auto">
 
                     <h1 className="text-[var(--color-text-primary)] text-2xl font-semibold tracking-tight mb-[var(--space-6)]">Historial</h1>
+
+                    {allStats.length > 0 && <StatsSummary stats={allStats} />}
 
                     {logs.length === 0 && loadError ? (
                         <ErrorState
