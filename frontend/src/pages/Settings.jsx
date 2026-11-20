@@ -267,8 +267,13 @@ const Settings = () => {
                                                 {activity.description && (
                                                     <p className="text-[var(--color-text-disabled)] text-xs mt-[var(--space-0-5)]">{activity.description}</p>
                                                 )}
-                                                <span className="inline-block text-[10px] text-[var(--color-accent-subtle)] bg-[var(--color-accent-bg)] px-[var(--space-1-5)] py-[1px] rounded-[var(--radius-sm)] mt-[var(--space-1)] font-medium">
-                                                    {getScheduleLabel(activity.schedule)}
+                                                <span className={`inline-block text-[11px] px-[var(--space-1-5)] py-[1px] rounded-[var(--radius-sm)] mt-[var(--space-1)] font-medium ${isExpiredSpecificDate(activity)
+                                                    ? 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)]'
+                                                    : 'text-[var(--color-accent-subtle)] bg-[var(--color-accent-bg)]'
+                                                    }`}>
+                                                    {isExpiredSpecificDate(activity)
+                                                        ? `Venció el ${getScheduleLabel(activity.schedule)}`
+                                                        : getScheduleLabel(activity.schedule)}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-[var(--space-1-5)] max-sm:gap-0 max-sm:-mr-[var(--space-2-5)] flex-shrink-0">
@@ -316,11 +321,11 @@ const Settings = () => {
             <PageTransition>
                 <div className="max-w-2xl mx-auto">
 
-                    <div className="flex items-center justify-between mb-[var(--space-6)]">
+                    <div className="flex items-center justify-between gap-[var(--space-3)] mb-[var(--space-6)]">
                         <div>
                             <h1 className="text-[var(--color-text-primary)] text-2xl font-semibold tracking-tight">Actividades</h1>
                             <p className="text-[var(--color-text-disabled)] text-xs mt-[var(--space-1)]">
-                                Estas actividades aparecerán todos los días
+                                Rutinas y recordatorios. Lo activo aparece en Hoy el día que toca.
                             </p>
                         </div>
                         <button
@@ -343,7 +348,7 @@ const Settings = () => {
                                 transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
                                 className="bg-[var(--color-bg-surface)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-5)] mb-[var(--space-8)]"
                             >
-                                <h2 className="text-[var(--color-text-secondary)] font-medium text-sm mb-[var(--space-4)]">Nueva actividad permanente</h2>
+                                <h2 className="text-[var(--color-text-secondary)] font-medium text-sm mb-[var(--space-4)]">Nueva actividad</h2>
                                 <div className="flex flex-col gap-[var(--space-3)]">
                                     <div>
                                         <label htmlFor="new-activity-title" className="text-[var(--color-text-muted)] text-xs font-medium mb-[var(--space-1-5)] block">Nombre <span aria-hidden="true">*</span></label>
@@ -409,7 +414,7 @@ const Settings = () => {
                         <EmptyState
                             icon={Sparkles}
                             title="No tienes actividades configuradas"
-                            description='Agrega tus rutinas diarias con el botón "Nueva"'
+                            description='Agrega tu primera rutina o recordatorio con el botón "Nueva"'
                         />
                     ) : (
                         <>
