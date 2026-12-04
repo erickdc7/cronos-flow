@@ -1,21 +1,47 @@
 const express = require('express')
 const router = express.Router()
 const supabase = require('../lib/supabase')
+const { requiredText, optionalText, uuid } = require('../lib/validate')
+const { todayIn, isEditableDate, EDIT_WINDOW_DAYS } = require('../lib/days')
+
+// Devuelve la entrada solo si pertenece a un registro del usuario.
+// El cliente de Supabase del backend usa la clave secreta (sin RLS), así que cada
+// ruta debe comprobar la propiedad por su cuenta.
+const findOwnedEntry = async (entryId, userId) => {
+    const { data, error } = await supabase
+        .from('log_entries')
+        .select('*, daily_logs!inner(user_id, date)')
+        .eq('id', entryId)
+        .eq('daily_logs.user_id', userId)
+        .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null
+
+    const { daily_logs: owner, ...entry } = data
+    return { ...entry, log_date: owner.date }
+}
+
+// Rechaza ids mal formados antes de consultar la base de datos
+router.param('id', (req, res, next, id) => {
+    if (uuid(id)) return res.status(404).json({ error: 'Entrada no encontrada' })
+    next()
+})
 
 // PATCH /api/entries/:id/toggle — marcar o desmarcar una actividad
 router.patch('/:id/toggle', async (req, res) => {
     const { id } = req.params
 
     try {
-        // 1. Traer el estado actual
-        const { data: entry, error: fetchError } = await supabase
-            .from('log_entries')
-            .select('*')
-            .eq('id', id)
-            .single()
-
-        if (fetchError || !entry) {
+        // 1. Traer el estado actual (solo si es del usuario)
+        const entry = await findOwnedEntry(id, req.user.id)
+        if (!entry) {
             return res.status(404).json({ error: 'Entrada no encontrada' })
+        }
+
+        // Solo se puede marcar hoy o corregir los últimos días; el pasado lejano queda fijo
+        if (!isEditableDate(entry.log_date, todayIn(req.timezone))) {
+            return res.status(403).json({ error: `Solo puedes corregir los últimos ${EDIT_WINDOW_DAYS} días` })
         }
 
         // 2. Invertir el estado
@@ -44,8 +70,15 @@ router.patch('/:id/note', async (req, res) => {
     if (note === undefined) {
         return res.status(400).json({ error: 'El campo note es requerido' })
     }
+    const invalid = optionalText(note, 'note')
+    if (invalid) return res.status(400).json({ error: invalid })
 
     try {
+        const entry = await findOwnedEntry(id, req.user.id)
+        if (!entry) {
+            return res.status(404).json({ error: 'Entrada no encontrada' })
+        }
+
         const { data: updated, error } = await supabase
             .from('log_entries')
             .update({ note })
@@ -70,13 +103,28 @@ router.post('/', async (req, res) => {
     if (!log_id || !title) {
         return res.status(400).json({ error: 'log_id y title son requeridos' })
     }
+    const invalid = uuid(log_id) || requiredText(title, 'title')
+    if (invalid) return res.status(400).json({ error: invalid })
 
     try {
+        // El registro del día tiene que ser del usuario
+        const { data: log, error: logError } = await supabase
+            .from('daily_logs')
+            .select('id')
+            .eq('id', log_id)
+            .eq('user_id', req.user.id)
+            .maybeSingle()
+
+        if (logError) throw logError
+        if (!log) {
+            return res.status(404).json({ error: 'Registro del día no encontrado' })
+        }
+
         const { data: entry, error } = await supabase
             .from('log_entries')
             .insert({
                 log_id,
-                title,
+                title: title.trim(),
                 done: false,
                 is_temp: true
             })
@@ -98,15 +146,10 @@ router.delete('/:id', async (req, res) => {
     const { id } = req.params
 
     try {
-        // Verificar que existe y es temporal
-        const { data: entry, error: fetchError } = await supabase
-            .from('log_entries')
-            .select('*')
-            .eq('id', id)
-            .eq('is_temp', true)
-            .single()
+        // Verificar que existe, es temporal y es del usuario
+        const entry = await findOwnedEntry(id, req.user.id)
 
-        if (fetchError || !entry) {
+        if (!entry || !entry.is_temp) {
             return res.status(404).json({ error: 'Actividad no encontrada o no es temporal' })
         }
 

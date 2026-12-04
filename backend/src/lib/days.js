@@ -5,6 +5,23 @@ const { matchesSchedule } = require('./schedule')
 // Fecha de hoy (YYYY-MM-DD) en la zona horaria del usuario
 const todayIn = (timezone) => new Date().toLocaleDateString('en-CA', { timeZone: timezone })
 
+// Cuántos días atrás se pueden corregir (marcar/desmarcar o registrar un día olvidado)
+const EDIT_WINDOW_DAYS = 7
+
+// Días entre dos fechas YYYY-MM-DD (b - a)
+const daysBetween = (a, b) =>
+    Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000)
+
+// Hoy o uno de los últimos EDIT_WINDOW_DAYS días
+const isEditableDate = (date, today) => {
+    const ago = daysBetween(date, today)
+    return ago >= 0 && ago <= EDIT_WINDOW_DAYS
+}
+
+// Fecha (YYYY-MM-DD) de un timestamp en la zona horaria del usuario
+const dateIn = (timestamp, timezone) =>
+    new Date(timestamp).toLocaleDateString('en-CA', { timeZone: timezone })
+
 // Actividades del usuario indexadas por id (para saber su frecuencia y si siguen activas)
 const fetchActivityMap = async (userId) => {
     const { data: activities } = await supabase
@@ -39,4 +56,5 @@ const countEntries = (entries) => ({
 
 module.exports = {
     todayIn, fetchActivityMap, filterVisibleEntries, countEntries,
+    EDIT_WINDOW_DAYS, daysBetween, isEditableDate, dateIn,
 }
