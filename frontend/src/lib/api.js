@@ -37,6 +37,11 @@ export const deleteActivity = (id) => api.delete(`/api/activities/${id}`)
 export const getHistory = (page = 1, limit = 7) => api.get('/api/history', { params: { page, limit } })
 export const getHistoryByDate = (date) => api.get(`/api/history/${date}`)
 export const getHistoryStats = () => api.get('/api/history/stats')
+export const createHistoryDay = (date) => api.post(`/api/history/${date}`)
 export const getStreaks = () => api.get('/api/history/streaks')
+
+// Account
+export const exportAccount = () => api.get('/api/account/export')
+export const deleteAccount = (confirm) => api.delete('/api/account', { data: { confirm } })
 export const syncToday = () => api.post('/api/activities/sync-today')
 export const deleteTempEntry = (id) => api.delete(`/api/entries/${id}`)

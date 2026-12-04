@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
+import { EASE_OUT } from '../lib/motion'
 
 const PageTransition = ({ children }) => {
     const shouldReduceMotion = useReducedMotion()
@@ -13,7 +14,7 @@ const PageTransition = ({ children }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{
                 duration: 0.35,
-                ease: [0.23, 1, 0.32, 1]
+                ease: EASE_OUT
             }}
         >
             {children}

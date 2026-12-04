@@ -24,14 +24,15 @@ export const dismissToast = (id) => {
     emit()
 }
 
-const show = (type, message, { duration = DEFAULT_DURATION } = {}) => {
+// action (opcional): { label, onClick } — p. ej. "Deshacer". Al pulsarla se cierra el aviso.
+const show = (type, message, { duration = DEFAULT_DURATION, action } = {}) => {
     // Si el mismo aviso ya está visible, se renueva en vez de apilarse
     const existing = toasts.find((t) => t.type === type && t.message === message)
     const id = existing ? existing.id : nextId++
 
     if (!existing) {
         // Como máximo 3 avisos a la vez; se descarta el más antiguo
-        toasts = [...toasts, { id, type, message }].slice(-3)
+        toasts = [...toasts, { id, type, message, action }].slice(-3)
         emit()
     }
 

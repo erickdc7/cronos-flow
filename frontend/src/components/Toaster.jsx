@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { AlertCircle, CheckCircle2, X } from 'lucide-react'
 import { subscribe, getToasts, dismissToast } from '../lib/toast'
+import { EASE_OUT } from '../lib/motion'
 
 const STYLES = {
     error: {
@@ -27,7 +28,7 @@ const Toaster = () => {
             aria-atomic="false"
         >
             <AnimatePresence initial={false}>
-                {toasts.map(({ id, type, message }) => {
+                {toasts.map(({ id, type, message, action }) => {
                     const { icon: Icon, iconClass, borderClass } = STYLES[type] || STYLES.error
                     return (
                         <motion.div
@@ -37,13 +38,25 @@ const Toaster = () => {
                             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
-                            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                            className={`pointer-events-auto w-full max-w-sm flex items-start gap-[var(--space-2-5)] bg-[var(--color-zinc-900)] border ${borderClass} rounded-[var(--radius-lg)] pl-[var(--space-3-5)] pr-[var(--space-1-5)] py-[var(--space-2)] shadow-[var(--shadow-2xl)]`}
+                            transition={{ duration: 0.2, ease: EASE_OUT }}
+                            className={`pointer-events-auto w-full max-w-sm flex items-start gap-[var(--space-3)] bg-[var(--color-zinc-900)] border ${borderClass} rounded-[var(--radius-lg)] pl-[var(--space-4)] pr-[var(--space-2)] py-[var(--space-2)] shadow-[var(--shadow-2xl)]`}
                         >
-                            <Icon className={`w-4 h-4 flex-shrink-0 mt-[9px] ${iconClass}`} strokeWidth={2} />
-                            <p className="flex-1 text-sm text-[var(--color-text-secondary)] leading-snug py-[var(--space-1-5)]">
+                            <Icon className={`w-4 h-5 flex-shrink-0 mt-[var(--space-2)] ${iconClass}`} strokeWidth={2} />
+                            <p className="flex-1 text-sm text-[var(--color-text-secondary)] leading-5 py-[var(--space-2)]">
                                 {message}
                             </p>
+                            {action && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        dismissToast(id)
+                                        action.onClick()
+                                    }}
+                                    className="flex-shrink-0 h-9 max-sm:min-h-11 px-[var(--space-3)] self-center rounded-[var(--radius-md)] text-sm font-medium text-[var(--color-accent-text)] hover:text-[var(--color-accent-text-hover)] hover:bg-[var(--color-zinc-800-60)] transition-colors-base"
+                                >
+                                    {action.label}
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => dismissToast(id)}
