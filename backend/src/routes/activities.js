@@ -1,12 +1,20 @@
 const express = require('express')
 const router = express.Router()
 const supabase = require('../lib/supabase')
+const { todayIn } = require('../lib/days')
 const { matchesSchedule, isSpecificDate } = require('../lib/schedule')
+const validate = require('../lib/validate')
+
+// Rechaza ids mal formados antes de consultar la base de datos
+router.param('id', (req, res, next, id) => {
+    if (validate.uuid(id)) return res.status(404).json({ error: 'Actividad no encontrada' })
+    next()
+})
 
 // GET /api/activities — traer todas las actividades fijas
 router.get('/', async (req, res) => {
     const userId = req.user.id
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: req.timezone })
+    const today = todayIn(req.timezone)
 
     try {
         // Auto-deactivate specific-date activities whose date has passed
@@ -46,6 +54,11 @@ router.post('/', async (req, res) => {
     if (!title) {
         return res.status(400).json({ error: 'El título es requerido' })
     }
+    const invalid =
+        validate.requiredText(title, 'title') ||
+        validate.optionalText(description, 'description') ||
+        (schedule !== undefined && schedule !== null && schedule !== '' ? validate.schedule(schedule) : null)
+    if (invalid) return res.status(400).json({ error: invalid })
 
     try {
         // Calcular el order_index para ponerla al final
@@ -75,7 +88,7 @@ router.post('/', async (req, res) => {
         if (error) throw error
 
         // Sincronizar con el log del día actual si ya existe y el schedule coincide
-        const today = new Date().toLocaleDateString('en-CA', { timeZone: req.timezone })
+        const today = todayIn(req.timezone)
 
         if (matchesSchedule(data.schedule, today)) {
             const { data: todayLog } = await supabase
@@ -120,6 +133,14 @@ router.patch('/:id', async (req, res) => {
     const { id } = req.params
     const { title, description, is_active, order_index, schedule } = req.body
 
+    const invalid =
+        (title !== undefined ? validate.requiredText(title, 'title') : null) ||
+        (description !== undefined ? validate.optionalText(description, 'description') : null) ||
+        (is_active !== undefined && typeof is_active !== 'boolean' ? 'El campo is_active debe ser verdadero o falso' : null) ||
+        (order_index !== undefined && !(Number.isInteger(order_index) && order_index >= 0) ? 'El campo order_index no es válido' : null) ||
+        (schedule !== undefined ? validate.schedule(schedule) : null)
+    if (invalid) return res.status(400).json({ error: invalid })
+
     try {
         const updates = {}
         if (title !== undefined) updates.title = title
@@ -134,13 +155,16 @@ router.patch('/:id', async (req, res) => {
             .eq('id', id)
             .eq('user_id', req.user.id)
             .select()
-            .single()
+            .maybeSingle()
 
         if (error) throw error
+        if (!data) {
+            return res.status(404).json({ error: 'Actividad no encontrada' })
+        }
 
         // Si se actualizó el título, sincronizarlo en el log de hoy
         if (title !== undefined) {
-            const today = new Date().toLocaleDateString('en-CA', { timeZone: req.timezone })
+            const today = todayIn(req.timezone)
             const { data: todayLog } = await supabase
                 .from('daily_logs')
                 .select('id')
@@ -158,7 +182,7 @@ router.patch('/:id', async (req, res) => {
         }
 
         if (is_active === true) {
-            const today = new Date().toLocaleDateString('en-CA', { timeZone: req.timezone })
+            const today = todayIn(req.timezone)
 
             // Only sync to today if schedule matches
             if (matchesSchedule(data.schedule, today)) {
@@ -224,7 +248,7 @@ router.delete('/:id', async (req, res) => {
 // POST /api/activities/sync-today — sincroniza actividades faltantes con el log de hoy
 router.post('/sync-today', async (req, res) => {
     const userId = req.user.id
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: req.timezone })
+    const today = todayIn(req.timezone)
 
     try {
         // Auto-deactivate expired specific-date activities

@@ -1,4 +1,5 @@
 const supabase = require('../lib/supabase')
+const { timezone } = require('../lib/validate')
 
 const authMiddleware = async (req, res, next) => {
     const authHeader = req.headers.authorization
@@ -16,7 +17,8 @@ const authMiddleware = async (req, res, next) => {
     }
 
     req.user = user
-    req.timezone = req.headers['x-timezone'] || 'America/Lima'
+    // Una zona horaria inválida haría fallar los cálculos de fecha: se usa la de Lima
+    req.timezone = timezone(req.headers['x-timezone'])
     next()
 }
 
