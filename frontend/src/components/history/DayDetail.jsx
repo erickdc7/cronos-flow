@@ -55,14 +55,17 @@ const DayEntry = ({ entry, index, onToggle, toggling }) => {
             className={`
                 w-full text-left flex items-start gap-[var(--space-3)] p-[var(--space-3)] rounded-[var(--radius-lg)] transition-colors duration-150
                 ${entry.done ? 'bg-[var(--color-emerald-950-20)]' : 'bg-[var(--color-zinc-800-30)]'}
-                ${onToggle ? 'min-h-11 hover:ring-1 hover:ring-[var(--color-border-hover)] disabled:opacity-60' : ''}
+                ${onToggle ? 'no-press group/entry min-h-11 hover:ring-1 hover:ring-[var(--color-border-hover)] disabled:opacity-60' : ''}
             `}
         >
-            {entry.done ? (
-                <CheckCircle2 className="w-4 h-4 text-[var(--color-accent-subtle)] flex-shrink-0 h-5" strokeWidth={2} />
-            ) : (
-                <Circle className="w-4 h-4 text-[var(--color-text-disabled)] flex-shrink-0 h-5" strokeWidth={1.5} />
-            )}
+            {/* Al presionar solo se encoge el círculo; el texto no se mueve */}
+            <span aria-hidden="true" className="flex-shrink-0 transition-transform-base group-active/entry:scale-90">
+                {entry.done ? (
+                    <CheckCircle2 className="w-4 h-5 text-[var(--color-accent-subtle)]" strokeWidth={2} />
+                ) : (
+                    <Circle className="w-4 h-5 text-[var(--color-text-disabled)]" strokeWidth={1.5} />
+                )}
+            </span>
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-[var(--space-2)] flex-wrap">
                     <p className={`text-sm font-medium ${entry.done ? 'text-[var(--color-text-disabled)] line-through' : 'text-[var(--color-text-secondary)]'}`}>

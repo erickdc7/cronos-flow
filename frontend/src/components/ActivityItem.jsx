@@ -99,23 +99,28 @@ const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
                     disabled={loading}
                     aria-pressed={entry.done}
                     title={entry.done ? 'Marcar como pendiente' : 'Marcar como completada'}
-                    className="group/toggle flex-1 min-w-0 flex items-center gap-[var(--space-3)] text-left min-h-12 -my-[var(--space-3)] rounded-[var(--radius-md)]"
+                    className="no-press group/toggle flex-1 min-w-0 flex items-center gap-[var(--space-3)] text-left min-h-12 -my-[var(--space-3)] rounded-[var(--radius-md)]"
                 >
+                    {/* Al presionar solo se encoge el círculo; el texto no se mueve */}
                     <span
                         aria-hidden="true"
-                        className={`
-                            w-6 h-6 rounded-[var(--radius-full)] border-2 flex items-center justify-center
-                            transition-colors-base flex-shrink-0
-                            ${entry.done
-                                ? 'bg-[var(--color-accent)] border-[var(--color-accent)]'
-                                : 'border-[var(--color-text-disabled)] group-hover/toggle:border-[var(--color-accent-subtle)]'
-                            }
-                            ${loading ? 'opacity-50' : ''}
-                        `}
+                        className="flex-shrink-0 transition-transform-base group-active/toggle:scale-90"
                     >
-                        {entry.done && (
-                            <Check className="w-3 h-3 text-[var(--color-zinc-950)]" strokeWidth={3.5} />
-                        )}
+                        <span
+                            className={`
+                                w-6 h-6 rounded-[var(--radius-full)] border-2 flex items-center justify-center
+                                transition-colors-base
+                                ${entry.done
+                                    ? 'bg-[var(--color-accent)] border-[var(--color-accent)]'
+                                    : 'border-[var(--color-text-disabled)] group-hover/toggle:border-[var(--color-accent-subtle)]'
+                                }
+                                ${loading ? 'opacity-50' : ''}
+                            `}
+                        >
+                            {entry.done && (
+                                <Check className="w-3 h-3 text-[var(--color-zinc-950)]" strokeWidth={3.5} />
+                            )}
+                        </span>
                     </span>
                     <span className={`
                         flex-1 min-w-0 break-words text-sm font-medium transition-colors-base
