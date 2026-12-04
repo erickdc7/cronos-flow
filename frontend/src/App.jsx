@@ -9,6 +9,8 @@ import Settings from './pages/Settings'
 import ResetPassword from './pages/ResetPassword'
 import Confirm from './pages/Confirm'
 import Account from './pages/Account'
+import Privacy from './pages/Privacy'
+import Terms from './pages/Terms'
 import Toaster from './components/Toaster'
 import AuthProvider from './components/AuthProvider'
 import FullPageLoader from './components/ui/FullPageLoader'
@@ -53,6 +55,8 @@ const AppContent = () => {
           </ProtectedRoute>
         } />
         <Route path="/confirm" element={<Confirm />} />
+        <Route path="/privacidad" element={<Privacy />} />
+        <Route path="/terminos" element={<Terms />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
