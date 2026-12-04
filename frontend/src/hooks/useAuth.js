@@ -1,31 +1,11 @@
-import { useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
+import { useContext } from 'react'
+import { AuthContext } from '../lib/authContext'
 
+// Lee la sesión compartida. Requiere que la app esté dentro de <AuthProvider>.
 export const useAuth = () => {
-    const [user, setUser] = useState(null)
-    const [loading, setLoading] = useState(true)
-
-    useEffect(() => {
-        // Verificar si hay sesión activa al cargar
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            setUser(session?.user ?? null)
-            setLoading(false)
-        })
-
-        // Escuchar cambios de sesión (login, logout)
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            (_event, session) => {
-                setUser(session?.user ?? null)
-                setLoading(false)
-            }
-        )
-
-        return () => subscription.unsubscribe()
-    }, [])
-
-    const logout = async () => {
-        await supabase.auth.signOut()
+    const context = useContext(AuthContext)
+    if (!context) {
+        throw new Error('useAuth debe usarse dentro de <AuthProvider>')
     }
-
-    return { user, loading, logout }
+    return context
 }

@@ -7,9 +7,11 @@ import Today from './pages/Today'
 import History from './pages/History'
 import Settings from './pages/Settings'
 import ResetPassword from './pages/ResetPassword'
-import LoadingSpinner from './components/LoadingSpinner'
 import Confirm from './pages/Confirm'
+import Account from './pages/Account'
 import Toaster from './components/Toaster'
+import AuthProvider from './components/AuthProvider'
+import FullPageLoader from './components/ui/FullPageLoader'
 
 const AppContent = () => {
   const { user, loading } = useAuth()
@@ -20,9 +22,7 @@ const AppContent = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] bg-[var(--color-bg)] flex items-center justify-center">
-        <LoadingSpinner message="Cargando..." size="large" />
-      </div>
+      <FullPageLoader message="Cargando..." size="large" />
     )
   }
 
@@ -47,6 +47,11 @@ const AppContent = () => {
             <Settings />
           </ProtectedRoute>
         } />
+        <Route path="/configuracion" element={
+          <ProtectedRoute>
+            <Account />
+          </ProtectedRoute>
+        } />
         <Route path="/confirm" element={<Confirm />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -57,7 +62,9 @@ const AppContent = () => {
 const App = () => {
   return (
     <BrowserRouter>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
       <Toaster />
     </BrowserRouter>
   )

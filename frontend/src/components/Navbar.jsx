@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { CalendarDays, Clock, ListTodo, Check } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import { getActivities } from '../lib/api'
-import { useDialog } from '../hooks/useDialog'
-import { CalendarDays, Clock, ListTodo, LogOut, AlertTriangle, X } from 'lucide-react'
+import { useLogout } from '../hooks/useLogout'
+import { getToday } from '../lib/api'
+import { subscribeTodayProgress, getTodayProgress, setTodayProgress } from '../lib/todayProgress'
+import AccountMenu from './AccountMenu'
+import GuestExitDialog from './GuestExitDialog'
 
 const navLinks = [
     { to: '/', label: 'Hoy', icon: Clock },
@@ -11,99 +14,95 @@ const navLinks = [
     { to: '/settings', label: 'Actividades', icon: ListTodo },
 ]
 
+// Progreso de hoy junto a la cuenta: lleva a Hoy y se marca al completar el día
+const TodayChip = ({ progress }) => {
+    if (!progress || progress.total === 0) return null
+    const { completed, total } = progress
+    const done = completed === total
+
+    return (
+        <Link
+            to="/"
+            aria-label={done ? 'Día completo' : `Hoy: ${completed} de ${total} completadas`}
+            className={`
+                flex items-center gap-[var(--space-2)] h-8 px-[var(--space-3)] rounded-[var(--radius-full)] font-mono text-xs tabular-nums whitespace-nowrap border transition-colors-base
+                ${done
+                    ? 'text-[var(--color-zinc-950)] bg-[var(--color-accent)] border-[var(--color-accent)] hover:bg-[var(--color-accent-hover)]'
+                    : 'text-[var(--color-accent-text)] bg-[var(--color-accent-bg)] border-[var(--color-accent-border)] hover:bg-[var(--color-accent-bg-hover)]'
+                }
+            `}
+        >
+            {done && <Check aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />}
+            {done ? 'Día completo' : <>{completed}/{total}<span className="font-sans max-sm:hidden"> hoy</span></>}
+        </Link>
+    )
+}
+
 const Navbar = () => {
-    const { user, logout } = useAuth()
+    const { user } = useAuth()
     const location = useLocation()
-    const [showGuestModal, setShowGuestModal] = useState(false)
-    const guestDialogRef = useDialog(showGuestModal, () => setShowGuestModal(false))
+    const { isGuest, requestLogout, showGuestWarning, confirmLogout, cancelLogout } = useLogout()
+    const progress = useSyncExternalStore(subscribeTodayProgress, getTodayProgress)
 
     const isActive = (path) => location.pathname === path
-    const isGuest = user?.is_anonymous
+    const onToday = location.pathname === '/'
 
-    const handleLogoutClick = async () => {
-        if (isGuest) {
-            try {
-                const { data } = await getActivities()
-                if (data && data.length > 0) {
-                    setShowGuestModal(true)
-                } else {
-                    await logout()
-                }
-            } catch (err) {
-                console.error(err)
-                setShowGuestModal(true) // por seguridad, si falla mostrar el modal
-            }
-        } else {
-            logout()
-        }
-    }
-
-    const handleConfirmExit = async () => {
-        await logout()
-        setShowGuestModal(false)
-    }
+    // Fuera de Hoy, el header pide el progreso al entrar y cada vez que se invalida;
+    // en Hoy lo publica la propia página
+    useEffect(() => {
+        if ((progress && !progress.stale) || onToday) return
+        let ignore = false
+        getToday()
+            .then(({ data }) => {
+                if (ignore) return
+                const entries = data.entries || []
+                setTodayProgress({ completed: entries.filter(e => e.done).length, total: entries.length })
+            })
+            .catch((err) => console.error('Error al cargar el progreso de hoy:', err))
+        return () => { ignore = true }
+    }, [progress, onToday])
 
     return (
         <>
-            <nav className="sticky top-0 z-40 bg-[var(--color-zinc-950-80)] backdrop-blur-xl border-b border-[var(--color-border)]">
-                <div className="max-w-4xl mx-auto flex items-center justify-between px-[var(--space-4)] sm:px-[var(--space-6)] h-16">
+            <header className="sticky top-0 z-40 bg-[var(--color-zinc-950-80)] backdrop-blur-xl border-b border-[var(--color-border)]">
+                <div className="max-w-4xl mx-auto h-16 px-[var(--space-4)] sm:px-[var(--space-6)] flex items-center justify-between sm:grid sm:grid-cols-[1fr_auto_1fr] gap-[var(--space-4)]">
 
-                    {/* Logo */}
-                    <Link to="/" className="flex items-center gap-2 min-h-11 group">
-                        <div className="w-8 h-8 rounded-[var(--radius-lg)] flex items-center justify-center overflow-hidden">
-                            <img src="/favicon.png" alt="Cronos Flow" className="w-8 h-8 object-contain" />
-                        </div>
-                        <span className="text-[var(--color-text-primary)] font-semibold text-sm tracking-tight">
-                            Cronos Flow
-                        </span>
-                    </Link>
-
-                    {/* Navigation Links (desktop / tablet) */}
-                    <div className="hidden sm:flex items-center gap-1">
-                        {navLinks.map(({ to, label, icon: Icon }) => (
+                    {/* Izquierda: destinos (en móvil están en la barra inferior) */}
+                    <nav aria-label="Barra superior" className="hidden sm:flex items-center gap-[var(--space-1)] -ml-[var(--space-3)]">
+                        {navLinks.map(({ to, label }) => (
                             <Link
                                 key={to}
                                 to={to}
                                 aria-current={isActive(to) ? 'page' : undefined}
                                 className={`
-                                    relative flex items-center gap-[var(--space-1-5)] px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-lg)] text-sm font-medium
-                                    transition-colors duration-200
+                                    relative flex items-center h-11 px-[var(--space-3)] text-sm font-medium transition-colors-base
                                     ${isActive(to)
-                                        ? 'text-[var(--color-text-primary)] bg-[var(--color-bg-nav-active)]'
-                                        : 'text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] hover:bg-[var(--color-zinc-900-40)]'
+                                        ? 'text-[var(--color-text-primary)]'
+                                        : 'text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)]'
                                     }
                                 `}
                             >
-                                <Icon className="w-4 h-4" strokeWidth={isActive(to) ? 2 : 1.5} />
-                                <span>{label}</span>
+                                {label}
+                                {isActive(to) && (
+                                    <span aria-hidden="true" className="absolute left-[var(--space-3)] right-[var(--space-3)] bottom-[var(--space-1)] h-[2px] rounded-[var(--radius-full)] bg-[var(--color-accent)]" />
+                                )}
                             </Link>
                         ))}
-                    </div>
+                    </nav>
 
-                    {/* User & Logout */}
-                    <div className="flex items-center gap-3">
-                        {isGuest ? (
-                            <span className="text-[var(--color-warning-text)] text-xs hidden md:flex items-center gap-1 bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-full)] font-medium">
-                                Invitado
-                            </span>
-                        ) : (
-                            <span className="text-[var(--color-text-disabled)] text-xs hidden md:block truncate max-w-[160px]">
-                                {user?.email}
-                            </span>
-                        )}
-                        <button
-                            onClick={handleLogoutClick}
-                            className="flex items-center justify-center gap-[var(--space-1-5)] max-sm:min-w-11 max-sm:min-h-11 max-sm:-mr-[var(--space-2)] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] transition-colors-base text-sm px-[var(--space-2)] py-[var(--space-1-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-zinc-900-40)]"
-                            title="Cerrar sesión"
-                            aria-label="Cerrar sesión"
-                        >
-                            <LogOut className="w-4 h-4" strokeWidth={1.5} />
-                            <span className="hidden sm:inline text-xs">Salir</span>
-                        </button>
-                    </div>
+                    {/* Centro: marca */}
+                    <Link to="/" className="flex items-center gap-[var(--space-2)] min-h-11 sm:justify-self-center">
+                        <img src="/favicon.png" alt="" className="w-7 h-7 object-contain" />
+                        <span className="text-[var(--color-text-primary)] font-semibold text-sm tracking-tight">Cronos Flow</span>
+                    </Link>
 
+                    {/* Derecha: tu día y tu cuenta */}
+                    <div className="flex items-center justify-end gap-[var(--space-3)]">
+                        <TodayChip progress={progress} />
+                        <AccountMenu user={user} isGuest={isGuest} onLogout={requestLogout} />
+                    </div>
                 </div>
-            </nav>
+            </header>
 
             {/* Bottom tab bar (mobile): destinos al alcance del pulgar, con etiqueta */}
             <nav
@@ -133,54 +132,7 @@ const Navbar = () => {
                 </div>
             </nav>
 
-            {/* Guest exit warning modal */}
-            {showGuestModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-[var(--space-4)]">
-                    <div
-                        ref={guestDialogRef}
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="guest-exit-title"
-                        aria-describedby="guest-exit-message"
-                        tabIndex={-1}
-                        className="bg-[var(--color-zinc-900)] border border-[var(--color-zinc-800)] rounded-[var(--radius-xl)] p-[var(--space-6)] max-w-sm w-full relative"
-                    >
-                        <button
-                            onClick={() => setShowGuestModal(false)}
-                            aria-label="Cerrar"
-                            className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] transition-colors-base"
-                        >
-                            <X className="w-4 h-4" strokeWidth={2} />
-                        </button>
-
-                        <div className="w-12 h-12 rounded-[var(--radius-full)] bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] flex items-center justify-center mb-[var(--space-4)]">
-                            <AlertTriangle className="w-6 h-6 text-[var(--color-warning-text)]" strokeWidth={1.5} />
-                        </div>
-
-                        <h2 id="guest-exit-title" className="text-[var(--color-text-primary)] font-semibold text-base mb-[var(--space-2)]">
-                            Perderás tus datos
-                        </h2>
-                        <p id="guest-exit-message" className="text-[var(--color-text-muted)] text-sm mb-[var(--space-5)] leading-relaxed">
-                            Estás usando una cuenta de invitado. Si sales ahora, todas tus actividades y registros de prueba se perderán para siempre.
-                        </p>
-
-                        <div className="flex flex-col gap-2">
-                            <button
-                                onClick={() => setShowGuestModal(false)}
-                                className="w-full min-h-11 bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-semibold py-[var(--space-2-5)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base text-sm"
-                            >
-                                Seguir en la app
-                            </button>
-                            <button
-                                onClick={handleConfirmExit}
-                                className="w-full min-h-11 text-[var(--color-error)] font-medium py-[var(--space-2-5)] rounded-[var(--radius-lg)] border border-[var(--color-error-border)] hover:bg-[var(--color-error-bg)] transition-colors-base text-sm"
-                            >
-                                Salir y perder mis datos
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <GuestExitDialog isOpen={showGuestWarning} onCancel={cancelLogout} onConfirm={confirmLogout} />
         </>
     )
 }

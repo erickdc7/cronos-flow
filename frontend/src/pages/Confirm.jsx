@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { supabase } from '../lib/supabase'
-import { Timer, CheckCircle2, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import LoadingSpinner from '../components/LoadingSpinner'
+import BrandMark from '../components/ui/BrandMark'
+import { EASE_OUT } from '../lib/motion'
 
 const Confirm = () => {
     const [status, setStatus] = useState('loading') // loading | success | error
@@ -12,6 +14,7 @@ const Confirm = () => {
 
     useEffect(() => {
         let redirected = false
+        let redirectTimer
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
             async (event, session) => {
@@ -19,7 +22,7 @@ const Confirm = () => {
                     redirected = true
                     await supabase.auth.signOut()
                     setStatus('success')
-                    setTimeout(() => navigate('/login'), 3000)
+                    redirectTimer = setTimeout(() => navigate('/login'), 3000)
                 }
             }
         )
@@ -30,7 +33,7 @@ const Confirm = () => {
                 redirected = true
                 await supabase.auth.signOut()
                 setStatus('success')
-                setTimeout(() => navigate('/login'), 3000)
+                redirectTimer = setTimeout(() => navigate('/login'), 3000)
             }
         })
 
@@ -42,8 +45,9 @@ const Confirm = () => {
         return () => {
             subscription.unsubscribe()
             clearTimeout(timeout)
+            clearTimeout(redirectTimer)
         }
-    }, [])
+    }, [navigate])
 
     const MotionDiv = shouldReduceMotion ? 'div' : motion.div
 
@@ -52,19 +56,7 @@ const Confirm = () => {
             <div className="w-full max-w-sm">
 
                 {/* Brand Mark */}
-                <MotionDiv
-                    className="flex flex-col items-center mb-[var(--space-8)]"
-                    {...(shouldReduceMotion ? {} : {
-                        initial: { opacity: 0, y: -8 },
-                        animate: { opacity: 1, y: 0 },
-                        transition: { duration: 0.5, ease: [0.23, 1, 0.32, 1] }
-                    })}
-                >
-                    <div className="w-14 h-14 rounded-[var(--radius-2xl)] bg-[var(--color-accent-bg)] border border-[var(--color-accent-border)] flex items-center justify-center mb-[var(--space-4)]">
-                        <Timer className="w-7 h-7 text-[var(--color-accent-text)]" strokeWidth={1.5} />
-                    </div>
-                    <h1 className="text-xl font-semibold text-[var(--color-text-primary)] tracking-tight">Cronos Flow</h1>
-                </MotionDiv>
+                <BrandMark />
 
                 {/* Status Card */}
                 <MotionDiv
@@ -72,17 +64,17 @@ const Confirm = () => {
                     {...(shouldReduceMotion ? {} : {
                         initial: { opacity: 0, y: 16 },
                         animate: { opacity: 1, y: 0 },
-                        transition: { duration: 0.5, delay: 0.1, ease: [0.23, 1, 0.32, 1] }
+                        transition: { duration: 0.5, delay: 0.1, ease: EASE_OUT }
                     })}
                 >
                     {status === 'loading' && (
-                        <div className="flex flex-col items-center gap-4">
+                        <div className="flex flex-col items-center gap-[var(--space-4)]">
                             <LoadingSpinner message="Confirmando tu email..." />
                         </div>
                     )}
 
                     {status === 'success' && (
-                        <div className="flex flex-col items-center gap-4">
+                        <div className="flex flex-col items-center gap-[var(--space-4)]">
                             <div className="w-14 h-14 rounded-[var(--radius-full)] bg-[var(--color-accent-bg)] border border-[var(--color-accent-border)] flex items-center justify-center">
                                 <CheckCircle2 className="w-7 h-7 text-[var(--color-accent-text)]" strokeWidth={1.5} />
                             </div>
@@ -96,9 +88,9 @@ const Confirm = () => {
                             </div>
                             <div className="w-full bg-[var(--color-zinc-800-80)] rounded-[var(--radius-full)] h-1 overflow-hidden mt-[var(--space-2)]">
                                 <motion.div
-                                    className="bg-[var(--color-accent)] h-1 rounded-[var(--radius-full)]"
-                                    initial={{ width: '0%' }}
-                                    animate={{ width: '100%' }}
+                                    className="bg-[var(--color-accent)] h-1 w-full rounded-[var(--radius-full)] origin-left"
+                                    initial={{ scaleX: 0 }}
+                                    animate={{ scaleX: 1 }}
                                     transition={{ duration: 3, ease: 'linear' }}
                                 />
                             </div>
@@ -106,7 +98,7 @@ const Confirm = () => {
                     )}
 
                     {status === 'error' && (
-                        <div className="flex flex-col items-center gap-4">
+                        <div className="flex flex-col items-center gap-[var(--space-4)]">
                             <div className="w-14 h-14 rounded-[var(--radius-full)] bg-[var(--color-red-500-10)] border border-[var(--color-red-500-20)] flex items-center justify-center">
                                 <XCircle className="w-7 h-7 text-[var(--color-error)]" strokeWidth={1.5} />
                             </div>
