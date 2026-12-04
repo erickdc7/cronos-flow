@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { CheckCircle2, Circle, ListPlus } from 'lucide-react'
+import { ListPlus } from 'lucide-react'
 import LoadingSpinner from '../LoadingSpinner'
+import AnimatedCheck from '../ui/AnimatedCheck'
 import { EASE_OUT } from '../../lib/motion'
 import { formatLongDate, toISODate, capitalizeFirst, isEditableDate, EDIT_WINDOW_DAYS } from '../../lib/dates'
 
@@ -35,15 +37,27 @@ const EmptyDay = ({ isToday }) => (
 const DayEntry = ({ entry, index, onToggle, toggling }) => {
     const shouldReduceMotion = useReducedMotion()
     const Row = onToggle ? motion.button : motion.div
+    // Muestra el cambio al instante; si el servidor falla vuelve al estado real
+    const [optimisticDone, setOptimisticDone] = useState(null)
+    const done = optimisticDone ?? entry.done
+
+    const handleClick = async () => {
+        setOptimisticDone(!done)
+        try {
+            await onToggle(entry)
+        } finally {
+            setOptimisticDone(null)
+        }
+    }
 
     return (
         <Row
             {...(onToggle ? {
                 type: 'button',
-                onClick: () => onToggle(entry),
+                onClick: handleClick,
                 disabled: toggling,
-                'aria-pressed': entry.done,
-                title: entry.done ? 'Marcar como no hecha' : 'Marcar como hecha',
+                'aria-pressed': done,
+                title: done ? 'Marcar como no hecha' : 'Marcar como hecha',
             } : {})}
             initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
@@ -54,22 +68,27 @@ const DayEntry = ({ entry, index, onToggle, toggling }) => {
             }}
             className={`
                 w-full text-left flex items-start gap-[var(--space-3)] p-[var(--space-3)] rounded-[var(--radius-lg)] transition-colors duration-150
-                ${entry.done ? 'bg-[var(--color-emerald-950-20)]' : 'bg-[var(--color-zinc-800-30)]'}
-                ${onToggle ? 'no-press group/entry min-h-11 hover:ring-1 hover:ring-[var(--color-border-hover)] disabled:opacity-60' : ''}
+                ${done ? 'bg-[var(--color-emerald-950-20)]' : 'bg-[var(--color-zinc-800-30)]'}
+                ${onToggle ? 'no-press group/entry min-h-11 hover:ring-1 hover:ring-[var(--color-border-hover)]' : ''}
             `}
         >
             {/* Al presionar solo se encoge el círculo; el texto no se mueve */}
             <span aria-hidden="true" className="flex-shrink-0 transition-transform-base group-active/entry:scale-90">
-                {entry.done ? (
-                    <CheckCircle2 className="w-4 h-5 text-[var(--color-accent-subtle)]" strokeWidth={2} />
-                ) : (
-                    <Circle className="w-4 h-5 text-[var(--color-text-disabled)]" strokeWidth={1.5} />
-                )}
+                <AnimatedCheck
+                    variant="outline"
+                    done={done}
+                    hoverClass={onToggle ? 'group-hover/entry:text-[var(--color-accent-subtle)]' : ''}
+                />
             </span>
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-[var(--space-2)] flex-wrap">
-                    <p className={`text-sm font-medium ${entry.done ? 'text-[var(--color-text-disabled)] line-through' : 'text-[var(--color-text-secondary)]'}`}>
-                        {entry.title}
+                    <p className="text-sm font-medium">
+                        <span
+                            data-done={done}
+                            className={`strike-draw ${done ? 'text-[var(--color-text-disabled)]' : 'text-[var(--color-text-secondary)]'}`}
+                        >
+                            {entry.title}
+                        </span>
                     </p>
                     {entry.is_temp && (
                         <span className="text-xs text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-full)] font-medium leading-none">

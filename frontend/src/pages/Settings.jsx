@@ -1,6 +1,6 @@
 import { useState, useEffect, useId } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { Plus, Sparkles, SearchX } from 'lucide-react'
 import { getActivities, createActivity, updateActivity, deleteActivity, syncToday } from '../lib/api'
 import { invalidateTodayProgress } from '../lib/todayProgress'
@@ -33,6 +33,7 @@ const normalizeText = (text = '') =>
 const SEARCH_THRESHOLD = 6
 
 const Settings = () => {
+    const shouldReduceMotion = useReducedMotion()
     const [activities, setActivities] = useState([])
     const [loading, setLoading] = useState(true)
     const [loadError, setLoadError] = useState(null)
@@ -127,9 +128,12 @@ const Settings = () => {
         }
 
         try {
-            const { data } = await updateActivity(activity.id, {
-                is_active: !activity.is_active
-            })
+            // Espera un instante (aunque el servidor sea más rápido) para que se vea el cambio
+            // de icono antes de que la tarjeta se vaya a su nuevo grupo
+            const [{ data }] = await Promise.all([
+                updateActivity(activity.id, { is_active: !activity.is_active }),
+                new Promise(resolve => setTimeout(resolve, shouldReduceMotion ? 0 : 220)),
+            ])
             replaceActivity(data)
             invalidateTodayProgress()
             if (!data.is_active) {
@@ -290,7 +294,7 @@ const Settings = () => {
                                             count={routines.length}
                                             description="Se repiten según su frecuencia"
                                         >
-                                            {routines.map(renderActivity)}
+                                            <AnimatePresence mode="popLayout">{routines.map(renderActivity)}</AnimatePresence>
                                         </ActivityGroup>
                                     )}
 
@@ -301,7 +305,7 @@ const Settings = () => {
                                             count={dated.length}
                                             description="Aparecen un solo día, la más próxima primero"
                                         >
-                                            {dated.map(renderActivity)}
+                                            <AnimatePresence mode="popLayout">{dated.map(renderActivity)}</AnimatePresence>
                                         </ActivityGroup>
                                     )}
 
@@ -315,7 +319,7 @@ const Settings = () => {
                                             locked={isSearching}
                                             onToggle={() => setShowInactive(prev => !prev)}
                                         >
-                                            {inactive.map(renderActivity)}
+                                            <AnimatePresence mode="popLayout">{inactive.map(renderActivity)}</AnimatePresence>
                                         </ActivityGroup>
                                     )}
                                 </div>

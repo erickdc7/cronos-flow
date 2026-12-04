@@ -1,26 +1,48 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { useState } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { Pencil, Trash2, Pause, Play } from 'lucide-react'
 import { getScheduleLabel } from '../../lib/schedule'
 import { EASE_OUT } from '../../lib/motion'
 import ActivityEditForm from './ActivityEditForm'
 
-// Tarjeta de una actividad en la página Actividades: vista normal o edición en línea
-const ActivityCard = ({ activity, index, isExpired, isEditing, onStartEdit, onSave, onCancelEdit, onToggle, onDelete, isTitleTaken }) => {
+const ICON_MORPH = { duration: 0.2, ease: EASE_OUT }
+
+// Tarjeta de una actividad en la página Actividades: vista normal o edición en línea.
+// Al pausar o reactivar, el icono cambia al instante y la tarjeta se va a su nuevo grupo
+// cuando responde el servidor (Settings espera un momento para que el cambio se vea).
+const ActivityCard = ({ ref, activity, index, isExpired, isEditing, onStartEdit, onSave, onCancelEdit, onToggle, onDelete, isTitleTaken }) => {
     const shouldReduceMotion = useReducedMotion()
+    const [pendingActive, setPendingActive] = useState(null)
+    const active = pendingActive ?? activity.is_active
+
+    const handleToggle = async () => {
+        // Reactivar una de fecha vencida abre el diálogo de nueva fecha: ahí no hay cambio inmediato
+        if (!(activity.is_active === false && isExpired)) setPendingActive(!activity.is_active)
+        try {
+            await onToggle()
+        } finally {
+            setPendingActive(null)
+        }
+    }
+
+    const morph = shouldReduceMotion ? { duration: 0 } : ICON_MORPH
+    const iconIn = shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: -90 }
+    const iconOut = shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: 90 }
 
     return (
         <motion.div
+            ref={ref}
+            layout={shouldReduceMotion ? false : 'position'}
             initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={{ opacity: activity.is_active ? 1 : 0.6, y: 0 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: { duration: 0.15, ease: EASE_OUT } }}
             transition={{
                 duration: 0.3,
                 delay: Math.min(index, 8) * 0.04,
-                ease: EASE_OUT
+                ease: EASE_OUT,
+                layout: { duration: 0.25, ease: EASE_OUT },
             }}
-            className={`
-                bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-4)] transition-opacity-base
-                ${!activity.is_active ? 'opacity-60' : ''}
-            `}
+            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-[var(--radius-xl)] p-[var(--space-4)]"
         >
             {isEditing ? (
                 <ActivityEditForm activity={activity} onSave={onSave} onCancel={onCancelEdit} isTitleTaken={isTitleTaken} />
@@ -50,19 +72,33 @@ const ActivityCard = ({ activity, index, isExpired, isEditing, onStartEdit, onSa
                             <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
                         <button
-                            onClick={onToggle}
-                            aria-label={`${activity.is_active ? 'Pausar' : 'Reactivar'} ${activity.title}`}
-                            className={`max-sm:w-12 max-sm:h-12 flex items-center justify-center p-[var(--space-2)] rounded-md transition-colors-base ${activity.is_active
+                            onClick={handleToggle}
+                            aria-label={`${active ? 'Pausar' : 'Reactivar'} ${activity.title}`}
+                            className={`max-sm:w-12 max-sm:h-12 flex items-center justify-center p-[var(--space-2)] rounded-md transition-colors-base ${active
                                 ? 'text-[var(--color-text-disabled)] hover:text-[var(--color-text-tertiary)] hover:bg-[var(--color-bg-surface)]'
                                 : 'text-[var(--color-accent-subtle)] hover:bg-[var(--color-accent-bg)]'
                                 }`}
-                            title={activity.is_active ? 'Pausar (deja de aparecer en Hoy)' : 'Reactivar'}
+                            title={active ? 'Pausar (deja de aparecer en Hoy)' : 'Reactivar'}
                         >
-                            {activity.is_active ? (
-                                <Pause className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            ) : (
-                                <Play className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            )}
+                            {/* Un icono gira y se encoge mientras el otro entra en su lugar */}
+                            <span aria-hidden="true" className="grid w-3.5 h-3.5 *:col-start-1 *:row-start-1">
+                                <AnimatePresence initial={false}>
+                                    <motion.span
+                                        key={active ? 'pause' : 'play'}
+                                        initial={iconIn}
+                                        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                                        exit={iconOut}
+                                        transition={morph}
+                                        className="flex"
+                                    >
+                                        {active ? (
+                                            <Pause className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                        ) : (
+                                            <Play className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                        )}
+                                    </motion.span>
+                                </AnimatePresence>
+                            </span>
                         </button>
                         <button
                             onClick={onDelete}

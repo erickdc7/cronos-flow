@@ -364,6 +364,25 @@ textarea::placeholder {
   animation: spin-smooth 0.8s linear infinite;
 }
 
+/* Tachado que se dibuja de izquierda a derecha (también si el texto ocupa varias líneas).
+   Va en un elemento inline; data-done="true" lo completa. Al marcar espera a que se dibuje el ✓. */
+.strike-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 0% 1.5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-size var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
+}
+
+.strike-draw[data-done="true"] {
+  background-size: 100% 1.5px;
+  transition-delay: var(--duration-fast), 0ms;
+}
+
 /* Transition utilities - combine property and duration to avoid cascade conflicts */
 @layer utilities {
   .transition-colors-fast {

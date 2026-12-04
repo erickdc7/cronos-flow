@@ -1,17 +1,21 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Check, FileText, X, Zap, Flame } from 'lucide-react'
+import { FileText, X, Zap, Flame } from 'lucide-react'
 import { toggleEntry, updateNote, deleteTempEntry } from '../lib/api'
 import ConfirmDialog from './ConfirmDialog'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 import Button from './ui/Button'
+import AnimatedCheck from './ui/AnimatedCheck'
 import { EASE_OUT } from '../lib/motion'
 
 const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
     const [isEditingNote, setIsEditingNote] = useState(false)
     const [note, setNote] = useState(entry.note || '')
     const [loading, setLoading] = useState(false)
+    // Mientras el servidor responde se muestra ya el estado nuevo (para que la animación sea inmediata)
+    const [optimisticDone, setOptimisticDone] = useState(null)
+    const done = optimisticDone ?? entry.done
     const [showDeleteDialog, setShowDeleteDialog] = useState(false)
     const shouldReduceMotion = useReducedMotion()
     const noteRef = useRef(null)
@@ -27,6 +31,7 @@ const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
     }, [isEditingNote])
 
     const handleToggle = async () => {
+        setOptimisticDone(!done)
         setLoading(true)
         try {
             const { data } = await toggleEntry(entry.id)
@@ -35,6 +40,8 @@ const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
             console.error('Error al togglear:', error)
             toast.error(describeError(error, `No se pudo actualizar "${entry.title}". Inténtalo de nuevo.`))
         } finally {
+            // Si falla, vuelve al estado real (la animación se deshace sola)
+            setOptimisticDone(null)
             setLoading(false)
         }
     }
@@ -69,7 +76,7 @@ const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
     }
 
     // La racha llega contada hasta ayer; hoy suma en cuanto se marca
-    const streakDays = typeof streak === 'number' ? streak + (entry.done ? 1 : 0) : 0
+    const streakDays = typeof streak === 'number' ? streak + (done ? 1 : 0) : 0
 
     const handleKeyDown = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -85,7 +92,7 @@ const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
     const content = (
         <div className={`
             group rounded-[var(--radius-xl)] border p-[var(--space-4)] transition-colors-base
-            ${entry.done
+            ${done
                 ? 'bg-[var(--color-emerald-950-20)] border-[var(--color-emerald-900-40)]'
                 : 'bg-[var(--color-bg-surface)] border-[var(--color-border)] hover:border-[var(--color-border-hover)]'
             }
@@ -97,8 +104,8 @@ const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
                     type="button"
                     onClick={handleToggle}
                     disabled={loading}
-                    aria-pressed={entry.done}
-                    title={entry.done ? 'Marcar como pendiente' : 'Marcar como completada'}
+                    aria-pressed={done}
+                    title={done ? 'Marcar como pendiente' : 'Marcar como completada'}
                     className="no-press group/toggle flex-1 min-w-0 flex items-center gap-[var(--space-3)] text-left min-h-12 -my-[var(--space-3)] rounded-[var(--radius-md)]"
                 >
                     {/* Al presionar solo se encoge el círculo; el texto no se mueve */}
@@ -106,34 +113,25 @@ const ActivityItem = ({ entry, streak, onUpdate, onDelete, index = 0 }) => {
                         aria-hidden="true"
                         className="flex-shrink-0 transition-transform-base group-active/toggle:scale-90"
                     >
-                        <span
-                            className={`
-                                w-6 h-6 rounded-[var(--radius-full)] border-2 flex items-center justify-center
-                                transition-colors-base
-                                ${entry.done
-                                    ? 'bg-[var(--color-accent)] border-[var(--color-accent)]'
-                                    : 'border-[var(--color-text-disabled)] group-hover/toggle:border-[var(--color-accent-subtle)]'
-                                }
-                                ${loading ? 'opacity-50' : ''}
-                            `}
-                        >
-                            {entry.done && (
-                                <Check className="w-3 h-3 text-[var(--color-zinc-950)]" strokeWidth={3.5} />
-                            )}
-                        </span>
+                        <AnimatedCheck
+                            done={done}
+                            hoverClass="group-hover/toggle:border-[var(--color-accent-subtle)]"
+                        />
                     </span>
-                    <span className={`
-                        flex-1 min-w-0 break-words text-sm font-medium transition-colors-base
-                        ${entry.done ? 'line-through text-[var(--color-text-disabled)]' : 'text-[var(--color-text-secondary)]'}
-                    `}>
-                        {entry.title}
+                    <span className="flex-1 min-w-0 break-words text-sm font-medium">
+                        <span
+                            data-done={done}
+                            className={`strike-draw ${done ? 'text-[var(--color-text-disabled)]' : 'text-[var(--color-text-secondary)]'}`}
+                        >
+                            {entry.title}
+                        </span>
                     </span>
                 </button>
 
                 {streakDays >= 2 && (
                     <span
                         title={`Racha: ${streakDays} veces seguidas`}
-                        className={`flex items-center gap-[var(--space-1)] font-mono text-xs tabular-nums flex-shrink-0 ${entry.done ? 'text-[var(--color-accent-text)]' : 'text-[var(--color-text-disabled)]'}`}
+                        className={`flex items-center gap-[var(--space-1)] font-mono text-xs tabular-nums flex-shrink-0 ${done ? 'text-[var(--color-accent-text)]' : 'text-[var(--color-text-disabled)]'}`}
                     >
                         <Flame aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={1.75} />
                         {streakDays}
