@@ -55,6 +55,8 @@
   --color-zinc-800: #27272a;
   --color-zinc-700: #3f3f46;
   --color-zinc-600: #52525b;
+  /* Paso intermedio: el gris de borde más tenue que aún da 3:1 sobre las tarjetas */
+  --color-zinc-550: #67676f;
   /* Paso intermedio: el gris más tenue que aún da 4.5:1 sobre las superficies oscuras */
   --color-zinc-450: #8b8b94;
   --color-zinc-400: #a1a1aa;
@@ -95,7 +97,6 @@
 
   /* Red variants */
   --color-red-400-8: rgba(248, 113, 113, 0.08);
-  --color-red-400-10: rgba(248, 113, 113, 0.1);
   --color-red-400-15: rgba(248, 113, 113, 0.15);
   --color-red-500-10: rgba(239, 68, 68, 0.1);
   --color-red-500-20: rgba(239, 68, 68, 0.2);
@@ -132,7 +133,7 @@
   --color-border: var(--color-zinc-800-60);
   --color-border-hover: var(--color-zinc-700);
   /* Borde de campos de formulario: 3:1 sobre las tarjetas (WCAG 1.4.11) */
-  --color-border-input: #67676f;
+  --color-border-input: var(--color-zinc-550);
   --color-border-focus: var(--color-emerald-500-50);
 
   /* Accent (Emerald-based) */
@@ -174,14 +175,12 @@
   --color-scrollbar-thumb: var(--color-zinc-800);
   --color-scrollbar-thumb-hover: var(--color-zinc-700);
 
-  /* === Spacing Scale === */
-  --space-0-5: 0.125rem; /* 2px */
+  /* === Spacing Scale ===
+     Solo múltiplos de 4px. Para espacios grandes (secciones), múltiplos de 8.
+     No añadir pasos intermedios (2, 6, 10, 14px): redondear al múltiplo de 4. */
   --space-1: 0.25rem; /* 4px */
-  --space-1-5: 0.375rem; /* 6px */
   --space-2: 0.5rem; /* 8px */
-  --space-2-5: 0.625rem; /* 10px */
   --space-3: 0.75rem; /* 12px */
-  --space-3-5: 0.875rem; /* 14px */
   --space-4: 1rem; /* 16px */
   --space-5: 1.25rem; /* 20px */
   --space-6: 1.5rem; /* 24px */
@@ -207,8 +206,6 @@
   /* Duration-only variables for transition-duration property */
   --duration-fast: 120ms;
   --duration-base: 200ms;
-  --duration-slow: 350ms;
-  --duration-slower: 500ms;
   --duration-slowest: 700ms;
 
   /* === Easing === */
@@ -525,5 +522,5 @@ textarea::placeholder {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font-size: 0.75rem;
-  padding: 2px 4px;
+  padding: var(--space-1) var(--space-2);
 }
