@@ -1,10 +1,8 @@
 // Resumen de constancia a partir de los días registrados
 // (cada día: { date: 'YYYY-MM-DD', completed, total }, en orden ascendente).
+import { toISODate } from './dates'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-
-const toLocalDateStr = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 const dayDiff = (a, b) =>
     Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / DAY_MS)
@@ -17,7 +15,7 @@ const percentOf = (days) => {
 }
 
 export const summarizeStats = (stats) => {
-    const today = toLocalDateStr(new Date())
+    const today = toISODate()
     const days = [...stats].sort((a, b) => a.date.localeCompare(b.date))
 
     // Rachas de "días activos": días seguidos con al menos una actividad completada
@@ -42,14 +40,18 @@ export const summarizeStats = (stats) => {
     const lastCounted = previousDate
     const current = lastCounted && dayDiff(lastCounted, today) <= 1 ? run : 0
 
-    // Promedios sobre días ya terminados (hoy todavía está en curso)
-    const finished = days.filter(d => d.date < today)
-    const last7 = finished.slice(-7)
-    const previous7 = finished.slice(-14, -7)
-    const last30 = finished.slice(-30)
+    // Promedios por ventana de calendario sobre días ya terminados (hoy todavía está en curso):
+    // "últimos 7 días" son las 7 fechas anteriores a hoy, no los 7 últimos días con registro
+    const inWindow = (fromDaysAgo, toDaysAgo) => days.filter(d => {
+        const ago = dayDiff(d.date, today)
+        return ago >= toDaysAgo && ago <= fromDaysAgo
+    })
+    const last7 = inWindow(7, 1)
+    const previous7 = inWindow(14, 8)
+    const last30 = inWindow(30, 1)
 
     const last7Pct = percentOf(last7)
-    const previous7Pct = previous7.length === 7 ? percentOf(previous7) : null
+    const previous7Pct = percentOf(previous7)
 
     return {
         currentStreak: current,

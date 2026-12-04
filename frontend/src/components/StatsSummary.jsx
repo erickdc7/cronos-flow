@@ -32,7 +32,9 @@ const StatsSummary = ({ stats }) => {
         {
             label: 'Últimos 7 días',
             value: summary.last7Pct === null ? '—' : `${summary.last7Pct}%`,
-            hint: deltaText || 'de lo programado',
+            hint: summary.last7Pct === null
+                ? 'sin registros esta semana'
+                : deltaText || 'de lo programado',
             hintClass: delta > 0
                 ? 'text-[var(--color-accent-text)]'
                 : delta < 0
@@ -55,7 +57,7 @@ const StatsSummary = ({ stats }) => {
                         <span className="block font-mono text-xl text-[var(--color-text-primary)] tabular-nums tracking-tight">
                             {value}
                         </span>
-                        <span className={`block text-xs mt-[var(--space-0-5)] ${hintClass || 'text-[var(--color-text-disabled)]'}`}>
+                        <span className={`block text-xs mt-[var(--space-1)] ${hintClass || 'text-[var(--color-text-disabled)]'}`}>
                             {hint}
                         </span>
                     </dd>

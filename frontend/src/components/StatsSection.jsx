@@ -1,8 +1,9 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useSyncExternalStore } from 'react'
 import CalendarHeatmap from 'react-calendar-heatmap'
 import 'react-calendar-heatmap/dist/styles.css'
 import { BarChart, Bar, LineChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { Flame, BarChart3, TrendingUp } from 'lucide-react'
+import { toISODate } from '../lib/dates'
 
 const tabs = [
     { id: 'heatmap', label: 'Actividad', icon: Flame },
@@ -19,39 +20,66 @@ const getCSSColor = (varName) => {
     return getComputedStyle(document.documentElement).getPropertyValue(varName).trim()
 }
 
-// Responsive breakpoint hook
-const useScreenSize = () => {
-    const [width, setWidth] = useState(window.innerWidth)
+// Responsive breakpoint hook (sm: 640, lg: 1024), leído del ancho de la ventana
+const subscribeToResize = (callback) => {
+    window.addEventListener('resize', callback)
+    return () => window.removeEventListener('resize', callback)
+}
 
-    useEffect(() => {
-        const handleResize = () => setWidth(window.innerWidth)
-        window.addEventListener('resize', handleResize)
-        return () => window.removeEventListener('resize', handleResize)
-    }, [])
-
-    // sm: 640, md: 768, lg: 1024
+const getScreenSize = () => {
+    const width = window.innerWidth
     if (width < 640) return 'mobile'
     if (width < 1024) return 'tablet'
     return 'desktop'
+}
+
+const useScreenSize = () => useSyncExternalStore(subscribeToResize, getScreenSize)
+
+// Tooltips de recharts: definidos fuera del componente para que no se recreen en cada render
+const CustomTooltip = ({ active, payload, label }) => {
+    if (!active || !payload || !payload.length) return null
+    return (
+        <div className="bg-[var(--color-zinc-900)] border border-[var(--color-border)] rounded-[var(--radius-lg)] px-[var(--space-3)] py-[var(--space-2)] shadow-lg">
+            <p className="text-[var(--color-text-tertiary)] text-xs font-medium mb-[var(--space-1)]">{label}</p>
+            {payload.map((entry) => (
+                <p key={entry.dataKey} className="text-xs" style={{ color: entry.color }}>
+                    {entry.name}: <span className="font-mono font-medium">{entry.value}</span>
+                </p>
+            ))}
+        </div>
+    )
+}
+
+const LineTooltip = ({ active, payload, label, color }) => {
+    if (!active || !payload || !payload.length) return null
+    return (
+        <div className="bg-[var(--color-zinc-900)] border border-[var(--color-border)] rounded-[var(--radius-lg)] px-[var(--space-3)] py-[var(--space-2)] shadow-lg">
+            <p className="text-[var(--color-text-tertiary)] text-xs font-medium mb-[var(--space-1)]">{label}</p>
+            <p className="text-xs" style={{ color }}>
+                Completado: <span className="font-mono font-medium">{payload[0].value}%</span>
+            </p>
+        </div>
+    )
 }
 
 const StatsSection = ({ stats }) => {
     const [activeTab, setActiveTab] = useState('heatmap')
     const screen = useScreenSize()
 
-    // Prepare heatmap data
+    // Datos del mapa. La librería convierte las fechas con new Date(): un texto
+    // 'YYYY-MM-DD' lo leería como medianoche UTC (el día anterior en América), así que
+    // se le pasa la fecha local al mediodía, que además aguanta cambios de horario.
     const heatmapData = useMemo(() => {
         return stats.map(day => ({
-            date: day.date,
+            date: new Date(day.date + 'T12:00:00'),
+            dateStr: day.date,
             count: day.total > 0 ? Math.round((day.completed / day.total) * 100) : 0,
         }))
     }, [stats])
 
-    // Heatmap date range — subtract 1 day because the library internally adds +1
-    const today = new Date()
-    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-    const heatmapEndDate = new Date(todayStr + 'T00:00:00')
-    heatmapEndDate.setDate(heatmapEndDate.getDate() - 1)
+    // Rango del mapa: termina hoy (la librería incluye el último día)
+    const todayStr = toISODate()
+    const heatmapEndDate = new Date(todayStr + 'T12:00:00')
 
     // Heatmap start date: mobile = 3 months, otherwise = 1 year
     const heatmapStartDate = useMemo(() => {
@@ -75,8 +103,8 @@ const StatsSection = ({ stats }) => {
 
     // Tooltip for heatmap
     const titleForValue = (value) => {
-        if (!value || !value.date) return 'Sin datos'
-        const date = new Date(value.date + 'T00:00:00')
+        if (!value || !value.dateStr) return 'Sin datos'
+        const date = new Date(value.dateStr + 'T00:00:00')
         const formatted = date.toLocaleDateString('es-PE', {
             weekday: 'short',
             day: 'numeric',
@@ -122,35 +150,9 @@ const StatsSection = ({ stats }) => {
     const zinc800 = getCSSColor('--color-zinc-800') || '#27272a'
     const textDisabled = getCSSColor('--color-text-disabled') || '#71717a'
 
-    const CustomTooltip = ({ active, payload, label }) => {
-        if (!active || !payload || !payload.length) return null
-        return (
-            <div className="bg-[var(--color-zinc-900)] border border-[var(--color-border)] rounded-[var(--radius-lg)] px-3 py-2 shadow-lg">
-                <p className="text-[var(--color-text-tertiary)] text-xs font-medium mb-1">{label}</p>
-                {payload.map((entry, i) => (
-                    <p key={i} className="text-xs" style={{ color: entry.color }}>
-                        {entry.name}: <span className="font-mono font-medium">{entry.value}</span>
-                    </p>
-                ))}
-            </div>
-        )
-    }
-
-    const LineTooltip = ({ active, payload, label }) => {
-        if (!active || !payload || !payload.length) return null
-        return (
-            <div className="bg-[var(--color-zinc-900)] border border-[var(--color-border)] rounded-[var(--radius-lg)] px-3 py-2 shadow-lg">
-                <p className="text-[var(--color-text-tertiary)] text-xs font-medium mb-1">{label}</p>
-                <p className="text-xs" style={{ color: accentHover }}>
-                    Completado: <span className="font-mono font-medium">{payload[0].value}%</span>
-                </p>
-            </div>
-        )
-    }
-
     return (
         <div className="mt-[var(--space-12)]">
-            <h2 className="text-[var(--color-text-primary)] text-2xl font-semibold tracking-tight mb-[var(--space-6)]">
+            <h2 className="text-[var(--color-text-primary)] text-lg font-semibold tracking-tight mb-[var(--space-4)]">
                 Estadísticas
             </h2>
 
@@ -161,7 +163,7 @@ const StatsSection = ({ stats }) => {
                         key={id}
                         onClick={() => setActiveTab(id)}
                         className={`
-                            flex items-center gap-[var(--space-1-5)] max-sm:min-h-11 px-[var(--space-3)] py-[var(--space-1-5)] rounded-[var(--radius-md)] text-xs font-medium transition-colors-base
+                            flex items-center gap-[var(--space-2)] max-sm:min-h-11 px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-md)] text-xs font-medium transition-colors-base
                             ${activeTab === id
                                 ? 'bg-[var(--color-bg-nav-active)] text-[var(--color-text-primary)]'
                                 : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
@@ -195,7 +197,7 @@ const StatsSection = ({ stats }) => {
                         {/* Legend */}
                         <div className="flex items-center justify-end gap-[var(--space-2)] mt-[var(--space-3)]">
                             <span className="text-[var(--color-text-disabled)] text-[10px]">Menos</span>
-                            <div className="flex gap-[2px]">
+                            <div className="flex gap-[var(--space-1)]">
                                 <div className="w-[10px] h-[10px] rounded-[2px] bg-[var(--color-zinc-800)]" />
                                 <div className="w-[10px] h-[10px] rounded-[2px] bg-[var(--color-emerald-950)]" />
                                 <div className="w-[10px] h-[10px] rounded-[2px] bg-[var(--color-emerald-500-50)]" />
@@ -258,7 +260,7 @@ const StatsSection = ({ stats }) => {
                                     domain={[0, 100]}
                                     tickFormatter={(v) => `${v}%`}
                                 />
-                                <Tooltip content={<LineTooltip />} />
+                                <Tooltip content={<LineTooltip color={accentHover} />} />
                                 <Area
                                     type="monotone"
                                     dataKey="porcentaje"

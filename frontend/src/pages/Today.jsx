@@ -1,16 +1,46 @@
 import { useState, useEffect } from 'react'
 import { LayoutGroup, useReducedMotion } from 'motion/react'
 import confetti from 'canvas-confetti'
+import { Link } from 'react-router-dom'
 import { Plus, ListChecks } from 'lucide-react'
-import { getToday, addTempEntry, getStreaks } from '../lib/api'
+import { getToday, addTempEntry, getStreaks, getActivities } from '../lib/api'
 import ActivityItem from '../components/ActivityItem'
+import UpcomingReminders from '../components/UpcomingReminders'
 import ProgressRing from '../components/ProgressRing'
 import PageTransition from '../components/PageTransition'
-import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
+import { setTodayProgress } from '../lib/todayProgress'
+import FullPageLoader from '../components/ui/FullPageLoader'
+import Button from '../components/ui/Button'
+import Input from '../components/ui/Input'
+import { toISODate } from '../lib/dates'
+
+// canvas-confetti dibuja en un <canvas> y no entiende var(): se leen los colores ya resueltos
+const fireConfetti = () => {
+    const root = getComputedStyle(document.documentElement)
+    const getColor = (varName) => root.getPropertyValue(varName).trim()
+
+    confetti({
+        particleCount: 120,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: [
+            getColor('--color-accent'),
+            getColor('--color-accent-hover'),
+            getColor('--color-emerald-300'),
+            getColor('--color-emerald-200')
+        ]
+    })
+}
+
+// Pendientes primero y luego hechas; dentro de cada grupo, por nombre
+const sortEntries = (list) => [...list].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1
+    return a.title.localeCompare(b.title)
+})
 
 const Today = () => {
     const [log, setLog] = useState(null)
@@ -22,56 +52,48 @@ const Today = () => {
     const [tempTitle, setTempTitle] = useState('')
     const [addingTemp, setAddingTemp] = useState(false)
     const [streaks, setStreaks] = useState({})
+    const [activities, setActivities] = useState([])
+    const [reloadKey, setReloadKey] = useState(0)
 
     // Stats
     const completed = entries.filter(e => e.done).length
     const total = entries.length
     const percentage = total > 0 ? Math.round((completed / total) * 100) : 0
 
-    const fireConfetti = () => {
-        if (shouldReduceMotion) return
-
-        // canvas-confetti renders on a <canvas> and cannot resolve CSS var().
-        // Read the computed values from the document root at runtime.
-        const root = getComputedStyle(document.documentElement)
-        const getColor = (varName) => root.getPropertyValue(varName).trim()
-
-        confetti({
-            particleCount: 120,
-            spread: 70,
-            origin: { y: 0.6 },
-            colors: [
-                getColor('--color-accent'),
-                getColor('--color-accent-hover'),
-                getColor('--color-emerald-300'),
-                getColor('--color-emerald-200')
-            ]
-        })
-    }
-
-    const fetchToday = async () => {
-        try {
-            setLoading(true)
-            setError(null)
-            const { data } = await getToday()
-            setLog(data.log)
-            const sorted = [...data.entries].sort((a, b) => {
-                if (a.done !== b.done) return a.done ? 1 : -1
-                return a.title.localeCompare(b.title)
-            })
-            setEntries(sorted)
-        } catch (err) {
-            console.error(err)
-            setError(describeError(err, 'Inténtalo de nuevo en un momento.'))
-        } finally {
-            setLoading(false)
-        }
-    }
-
+    // Carga del día. reloadKey permite reintentar; las respuestas viejas se ignoran.
     useEffect(() => {
+        let ignore = false
+
+        const fetchToday = async () => {
+            try {
+                const { data } = await getToday()
+                if (ignore) return
+                setError(null)
+                setLog(data.log)
+                setEntries(sortEntries(data.entries))
+            } catch (err) {
+                if (ignore) return
+                console.error(err)
+                setError(describeError(err, 'Inténtalo de nuevo en un momento.'))
+            } finally {
+                if (!ignore) setLoading(false)
+            }
+        }
+
         fetchToday()
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-    }, [])
+        return () => { ignore = true }
+    }, [reloadKey])
+
+    const retryToday = () => {
+        setLoading(true)
+        setError(null)
+        setReloadKey(key => key + 1)
+    }
+
+    // El header muestra el progreso del día: se publica cada vez que cambia
+    useEffect(() => {
+        if (log) setTodayProgress({ completed, total })
+    }, [completed, total, log])
 
     // Rachas por actividad: es un dato secundario, si falla el día se usa igual
     useEffect(() => {
@@ -82,29 +104,29 @@ const Today = () => {
                 setStreaks(Object.fromEntries(data.map(s => [s.activity_id, s.streak])))
             })
             .catch((err) => console.error('Error al cargar rachas:', err))
+        // Para "Próximamente": también secundario
+        getActivities()
+            .then(({ data }) => { if (!cancelled) setActivities(data || []) })
+            .catch((err) => console.error('Error al cargar próximas actividades:', err))
         return () => { cancelled = true }
     }, [])
 
     useEffect(() => {
         if (total === 0 || !log) return
 
-        const today = new Date().toLocaleDateString('en-CA')
-        const storageKey = `confetti_shown_${log.user_id}_${today}`
+        const storageKey = `confetti_shown_${log.user_id}_${toISODate()}`
         const alreadyShown = localStorage.getItem(storageKey) === 'true'
 
         if (completed === total && !alreadyShown) {
             localStorage.setItem(storageKey, 'true')
-            fireConfetti()
+            if (!shouldReduceMotion) fireConfetti()
         }
-    }, [completed, total, log])
+    }, [completed, total, log, shouldReduceMotion])
 
     const handleUpdate = (updatedEntry) => {
         setEntries(prev => {
             const updated = prev.map(e => e.id === updatedEntry.id ? updatedEntry : e)
-            return updated.sort((a, b) => {
-                if (a.done !== b.done) return a.done ? 1 : -1
-                return a.title.localeCompare(b.title)
-            })
+            return sortEntries(updated)
         })
     }
 
@@ -140,20 +162,18 @@ const Today = () => {
 
     if (loading) {
         return (
-            <div className="min-h-[100dvh] flex items-center justify-center bg-[var(--color-bg)]">
-                <LoadingSpinner message="Cargando tu día..." />
-            </div>
+            <FullPageLoader message="Cargando tu día..." />
         )
     }
 
     if (error) {
         return (
-            <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-24">
+            <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-[var(--space-24)]">
                 <div className="max-w-2xl mx-auto">
                     <ErrorState
                         title="No pudimos cargar tu día"
                         description={error}
-                        onRetry={fetchToday}
+                        onRetry={retryToday}
                     />
                 </div>
             </div>
@@ -163,7 +183,7 @@ const Today = () => {
 
 
     return (
-        <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-24">
+        <div className="min-h-[100dvh] bg-[var(--color-bg)] px-[var(--space-4)] py-[var(--space-6)] max-sm:pb-[var(--space-24)]">
             <PageTransition>
                 <div className="max-w-2xl mx-auto">
 
@@ -174,26 +194,14 @@ const Today = () => {
                                 <p className="text-[var(--color-text-disabled)] text-xs font-medium uppercase tracking-wide mb-[var(--space-1)] capitalize">{dateLabel}</p>
                                 <h1 className="text-[var(--color-text-primary)] text-2xl font-semibold tracking-tight">Tu día</h1>
 
-                                {/* Linear progress bar */}
-                                <div className="flex items-center gap-[var(--space-3)] mt-[var(--space-4)]">
-                                    <div
-                                        role="progressbar"
-                                        aria-label="Progreso del día"
-                                        aria-valuemin={0}
-                                        aria-valuemax={total}
-                                        aria-valuenow={completed}
-                                        aria-valuetext={`${completed} de ${total} actividades completadas`}
-                                        className="flex-1 bg-[var(--color-zinc-800-80)] rounded-[var(--radius-full)] h-1.5 overflow-hidden"
-                                    >
-                                        <div
-                                            className="bg-[var(--color-accent)] h-1.5 rounded-[var(--radius-full)] transition-width-slowest ease-in-out"
-                                            style={{ width: `${percentage}%` }}
-                                        />
-                                    </div>
-                                    <span aria-hidden="true" className="font-mono text-xs text-[var(--color-text-disabled)] tabular-nums whitespace-nowrap">
-                                        {completed}/{total}
-                                    </span>
-                                </div>
+                                {/* El anillo ya muestra el porcentaje: aquí basta la cuenta en texto */}
+                                {total > 0 && (
+                                    <p className="text-[var(--color-text-muted)] text-sm mt-[var(--space-1)] tabular-nums">
+                                        {completed < total
+                                            ? `${completed} de ${total} hechas`
+                                            : total === 1 ? 'Completaste tu actividad' : `Completaste las ${total}`}
+                                    </p>
+                                )}
                             </div>
 
                             {/* Progress ring */}
@@ -208,11 +216,21 @@ const Today = () => {
                         <EmptyState
                             icon={ListChecks}
                             title="No tienes actividades para hoy"
-                            description='Ve a "Actividades" para agregar tus rutinas diarias'
+                            description="Crea una rutina y aparecerá aquí cada día que toque. Para algo puntual de hoy, usa el botón de abajo."
+                            action={
+                                <Link
+                                    to="/settings"
+                                    state={{ openNewActivity: true }}
+                                    className="inline-flex items-center gap-[var(--space-2)] max-sm:min-h-11 rounded-[var(--radius-lg)] bg-[var(--color-accent)] text-[var(--color-zinc-950)] hover:bg-[var(--color-accent-hover)] text-sm font-medium px-[var(--space-4)] py-[var(--space-2)] transition-colors-base"
+                                >
+                                    <Plus className="w-4 h-4" strokeWidth={2} />
+                                    Crear una rutina
+                                </Link>
+                            }
                         />
                     ) : (
                         <LayoutGroup>
-                            <div className="flex flex-col gap-[var(--space-2-5)] mb-[var(--space-5)]">
+                            <div className="flex flex-col gap-[var(--space-3)] mb-[var(--space-5)]">
                                 {entries.map((entry, index) => (
                                     <ActivityItem
                                         key={entry.id}
@@ -233,34 +251,33 @@ const Today = () => {
                             <p className="text-[var(--color-text-disabled)] text-xs mb-[var(--space-3)] font-medium">
                                 Esta actividad solo aparecerá hoy
                             </p>
-                            <input
+                            <Input
                                 type="text"
                                 value={tempTitle}
                                 onChange={(e) => setTempTitle(e.target.value)}
                                 placeholder="Nombre de la actividad..."
                                 aria-label="Nombre de la actividad solo para hoy"
+                                required
                                 autoFocus
                                 maxLength={50}
-                                className="w-full bg-[var(--color-bg-input)] text-[var(--color-text-primary)] rounded-[var(--radius-lg)] px-[var(--space-3-5)] py-[var(--space-2-5)] border border-[var(--color-border)] focus:outline-none focus:border-[var(--color-border-focus)] focus:ring-1 focus:ring-[var(--color-accent-ring)] text-sm mb-[var(--space-3)] transition-colors-base placeholder:text-[var(--color-text-placeholder)]"
+                                className="mb-[var(--space-3)]"
                             />
                             <div className="flex gap-[var(--space-2)]">
-                                <button
+                                <Button variant="primary" size="md"
                                     type="submit"
                                     disabled={addingTemp}
-                                    className="max-sm:min-h-11 text-sm bg-[var(--color-accent)] text-[var(--color-zinc-950)] font-medium px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-lg)] hover:bg-[var(--color-accent-hover)] transition-colors-base disabled:bg-[var(--color-zinc-800-60)] disabled:text-[var(--color-text-disabled-on-bg)]"
                                 >
                                     Agregar
-                                </button>
-                                <button
+                                </Button>
+                                <Button variant="ghost" size="md"
                                     type="button"
                                     onClick={() => {
                                         setShowTempForm(false)
                                         setTempTitle('')
                                     }}
-                                    className="max-sm:min-h-11 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-lg)] transition-colors-base"
                                 >
                                     Cancelar
-                                </button>
+                                </Button>
                             </div>
                         </form>
                     ) : (
@@ -272,6 +289,8 @@ const Today = () => {
                             Agregar actividad solo para hoy
                         </button>
                     )}
+
+                    <UpcomingReminders activities={activities} />
 
                 </div>
             </PageTransition>
