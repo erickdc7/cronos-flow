@@ -8,6 +8,7 @@ const todayRoutes = require('./routes/today')
 const entriesRoutes = require('./routes/entries')
 const activitiesRoutes = require('./routes/activities')
 const historyRoutes = require('./routes/history')
+const accountRoutes = require('./routes/account')
 
 const app = express()
 const PORT = process.env.PORT || 3000
@@ -47,6 +48,7 @@ app.use('/api/today', authMiddleware, todayRoutes)
 app.use('/api/entries', authMiddleware, entriesRoutes)
 app.use('/api/activities', authMiddleware, activitiesRoutes)
 app.use('/api/history', authMiddleware, historyRoutes)
+app.use('/api/account', authMiddleware, accountRoutes)
 
 // Manejo de rutas no encontradas
 app.use((req, res) => {
