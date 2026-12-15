@@ -60,7 +60,8 @@ const AccountMenu = ({ user, isGuest, onLogout }) => {
     const itemClass = 'w-full min-h-11 flex items-center gap-[var(--space-3)] px-[var(--space-3)] rounded-[var(--radius-md)] text-sm text-left transition-colors-fast outline-offset-[-2px]'
 
     return (
-        <div ref={rootRef} className="relative" onKeyDown={handleKeyDown}>
+        <div ref={rootRef} className="relative flex" onKeyDown={handleKeyDown}>
+            {/* flex en el contenedor: sin él, el botón (inline) se apoya en la línea de texto y el avatar queda unos px más arriba */}
             <button
                 ref={buttonRef}
                 type="button"
