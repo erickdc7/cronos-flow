@@ -60,7 +60,6 @@ const Privacy = () => (
             <p>
                 Para cualquier otra solicitud, escribe a través de <ExternalLink href={CONTACT_URL}>github.com/erickdc7</ExternalLink>;
                 te responderemos dentro de los plazos que fija la ley.
-                Si crees que no se respetaron tus derechos, puedes presentar un reclamo ante la Autoridad Nacional de Protección de Datos Personales del Perú.
             </p>
         </Section>
 
