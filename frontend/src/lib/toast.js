@@ -17,23 +17,42 @@ export const subscribe = (listener) => {
 
 export const getToasts = () => toasts
 
-export const dismissToast = (id) => {
-    clearTimeout(timers.get(id))
-    timers.delete(id)
-    toasts = toasts.filter((t) => t.id !== id)
+// Quita avisos. onDismiss se llama siempre que el aviso se cierra sin pulsar su acción
+// (se acabó el tiempo, se cerró con la X o lo desplazó uno nuevo).
+const remove = (ids, { runOnDismiss = true } = {}) => {
+    const removed = toasts.filter((t) => ids.includes(t.id))
+    if (removed.length === 0) return
+    removed.forEach((t) => {
+        clearTimeout(timers.get(t.id))
+        timers.delete(t.id)
+    })
+    toasts = toasts.filter((t) => !ids.includes(t.id))
     emit()
+    if (runOnDismiss) removed.forEach((t) => t.onDismiss?.())
+}
+
+export const dismissToast = (id) => remove([id])
+
+// Pulsar la acción cierra el aviso sin llamar a onDismiss
+export const runToastAction = (id) => {
+    const target = toasts.find((t) => t.id === id)
+    if (!target) return
+    remove([id], { runOnDismiss: false })
+    target.action?.onClick()
 }
 
 // action (opcional): { label, onClick } — p. ej. "Deshacer". Al pulsarla se cierra el aviso.
-const show = (type, message, { duration = DEFAULT_DURATION, action } = {}) => {
+// onDismiss (opcional): se llama cuando el aviso se cierra sin pulsar la acción.
+const show = (type, message, { duration = DEFAULT_DURATION, action, onDismiss } = {}) => {
     // Si el mismo aviso ya está visible, se renueva en vez de apilarse
     const existing = toasts.find((t) => t.type === type && t.message === message)
     const id = existing ? existing.id : nextId++
 
     if (!existing) {
-        // Como máximo 3 avisos a la vez; se descarta el más antiguo
-        toasts = [...toasts, { id, type, message, action }].slice(-3)
+        toasts = [...toasts, { id, type, message, action, onDismiss }]
         emit()
+        // Como máximo 3 avisos a la vez; se descarta el más antiguo
+        if (toasts.length > 3) remove(toasts.slice(0, toasts.length - 3).map((t) => t.id))
     }
 
     clearTimeout(timers.get(id))

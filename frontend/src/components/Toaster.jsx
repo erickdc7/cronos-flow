@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { AlertCircle, CheckCircle2, X } from 'lucide-react'
-import { subscribe, getToasts, dismissToast } from '../lib/toast'
+import { subscribe, getToasts, dismissToast, runToastAction } from '../lib/toast'
 import { EASE_OUT } from '../lib/motion'
 
 const STYLES = {
@@ -48,10 +48,7 @@ const Toaster = () => {
                             {action && (
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        dismissToast(id)
-                                        action.onClick()
-                                    }}
+                                    onClick={() => runToastAction(id)}
                                     className="flex-shrink-0 h-9 max-sm:min-h-11 px-[var(--space-3)] self-center rounded-[var(--radius-md)] text-sm font-medium text-[var(--color-accent-text)] hover:text-[var(--color-accent-text-hover)] hover:bg-[var(--color-zinc-800-60)] transition-colors-base"
                                 >
                                     {action.label}
