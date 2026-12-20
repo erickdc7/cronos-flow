@@ -1,4 +1,4 @@
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { Plus, Sparkles, SearchX } from 'lucide-react'
@@ -14,7 +14,7 @@ import ActivitySearch from '../components/activities/ActivitySearch'
 import NewActivityForm from '../components/activities/NewActivityForm'
 import RescheduleDialog from '../components/activities/RescheduleDialog'
 import { describeError } from '../lib/errors'
-import { toast } from '../lib/toast'
+import { toast, updateToast, isToastOpen } from '../lib/toast'
 import { isSpecificDate, isExpiredSpecificDate } from '../lib/schedule'
 import { toISODate } from '../lib/dates'
 
@@ -43,6 +43,8 @@ const Settings = () => {
     const [editingId, setEditingId] = useState(null)
     // Eliminadas que aún se pueden deshacer: se esconden ya y se borran al cerrarse el aviso
     const [pendingDeleteIds, setPendingDeleteIds] = useState(() => new Set())
+    // Eliminaciones seguidas que comparten aviso (ver handleDelete)
+    const deleteBatchRef = useRef(null)
     const [reschedulingActivity, setReschedulingActivity] = useState(null)
     const [query, setQuery] = useState('')
     const [showInactive, setShowInactive] = useState(false)
@@ -176,35 +178,74 @@ const Settings = () => {
         }
     }
 
-    const setPendingDelete = (id, pending) => setPendingDeleteIds(prev => {
+    const setPendingDelete = (ids, pending) => setPendingDeleteIds(prev => {
         const next = new Set(prev)
-        if (pending) next.add(id)
-        else next.delete(id)
+        ids.forEach(id => (pending ? next.add(id) : next.delete(id)))
         return next
     })
 
     // Eliminar: la tarjeta desaparece al instante y el aviso ofrece "Deshacer" unos segundos.
-    // Solo cuando el aviso se cierra sin deshacer se borra de verdad en el servidor.
-    // (Si se cierra la pestaña antes, no llega a borrarse.)
+    // Solo cuando el aviso se cierra sin deshacer se borra de verdad en el servidor
+    // (si se cierra la pestaña antes, no llega a borrarse).
+    // Las que se eliminan seguidas comparten un solo aviso: cada nueva reinicia la cuenta
+    // atrás, y "Deshacer" las recupera todas.
     const handleDelete = (activity) => {
-        setPendingDelete(activity.id, true)
+        setPendingDelete([activity.id], true)
         if (editingId === activity.id) setEditingId(null)
-        toast.success(`"${activity.title}" se eliminó, también de tu historial.`, {
-            action: { label: 'Deshacer', onClick: () => setPendingDelete(activity.id, false) },
-            onDismiss: () => commitDelete(activity),
+
+        let batch = deleteBatchRef.current
+        const joining = batch && isToastOpen(batch.toastId)
+        if (!joining) {
+            batch = { toastId: null, items: [] }
+            deleteBatchRef.current = batch
+        }
+        batch.items.push(activity)
+
+        const message = batch.items.length === 1
+            ? `"${activity.title}" se eliminó, también de tu historial.`
+            : `Se eliminaron ${batch.items.length} actividades, también de tu historial.`
+
+        if (joining) {
+            updateToast(batch.toastId, message)
+            return
+        }
+
+        const closeBatch = () => {
+            if (deleteBatchRef.current === batch) deleteBatchRef.current = null
+        }
+        batch.toastId = toast.success(message, {
+            action: {
+                label: 'Deshacer',
+                onClick: () => {
+                    closeBatch()
+                    setPendingDelete(batch.items.map(a => a.id), false)
+                },
+            },
+            onDismiss: () => {
+                closeBatch()
+                commitDeletes(batch.items)
+            },
         })
     }
 
-    const commitDelete = async (activity) => {
-        try {
-            await deleteActivity(activity.id)
-            setActivities(prev => prev.filter(a => a.id !== activity.id))
+    const commitDeletes = async (items) => {
+        const results = await Promise.allSettled(items.map(a => deleteActivity(a.id)))
+        const deletedIds = items.filter((_, i) => results[i].status === 'fulfilled').map(a => a.id)
+        const failed = items.filter((_, i) => results[i].status === 'rejected')
+
+        if (deletedIds.length > 0) {
+            setActivities(prev => prev.filter(a => !deletedIds.includes(a.id)))
             invalidateTodayProgress()
-        } catch (err) {
-            console.error('Error al eliminar:', err)
-            toast.error(describeError(err, `No se pudo eliminar "${activity.title}". Inténtalo de nuevo.`))
-        } finally {
-            setPendingDelete(activity.id, false)
+        }
+        // Las que fallaron vuelven a la lista
+        setPendingDelete(items.map(a => a.id), false)
+
+        if (failed.length > 0) {
+            const firstError = results.find(r => r.status === 'rejected').reason
+            console.error('Error al eliminar:', firstError)
+            toast.error(describeError(firstError, failed.length === 1
+                ? `No se pudo eliminar "${failed[0].title}". Inténtalo de nuevo.`
+                : `No se pudieron eliminar ${failed.length} actividades. Inténtalo de nuevo.`))
         }
     }
 
