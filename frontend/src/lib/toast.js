@@ -60,6 +60,19 @@ const show = (type, message, { duration = DEFAULT_DURATION, action, onDismiss } 
     return id
 }
 
+export const isToastOpen = (id) => toasts.some((t) => t.id === id)
+
+// Cambia el texto de un aviso abierto y vuelve a empezar su cuenta atrás.
+// Devuelve false si el aviso ya se cerró.
+export const updateToast = (id, message, { duration = DEFAULT_DURATION } = {}) => {
+    if (!isToastOpen(id)) return false
+    toasts = toasts.map((t) => (t.id === id ? { ...t, message } : t))
+    emit()
+    clearTimeout(timers.get(id))
+    timers.set(id, setTimeout(() => dismissToast(id), duration))
+    return true
+}
+
 export const toast = {
     error: (message, options) => show('error', message, options),
     success: (message, options) => show('success', message, options),
