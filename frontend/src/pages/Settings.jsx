@@ -6,7 +6,6 @@ import { getActivities, createActivity, updateActivity, deleteActivity, syncToda
 import { invalidateTodayProgress } from '../lib/todayProgress'
 import PageTransition from '../components/PageTransition'
 import EmptyState from '../components/EmptyState'
-import ConfirmDialog from '../components/ConfirmDialog'
 import ErrorState from '../components/ErrorState'
 import FullPageLoader from '../components/ui/FullPageLoader'
 import ActivityCard from '../components/activities/ActivityCard'
@@ -42,7 +41,8 @@ const Settings = () => {
     const location = useLocation()
     const [showForm, setShowForm] = useState(() => Boolean(location.state?.openNewActivity))
     const [editingId, setEditingId] = useState(null)
-    const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, id: null, title: '' })
+    // Eliminadas que aún se pueden deshacer: se esconden ya y se borran al cerrarse el aviso
+    const [pendingDeleteIds, setPendingDeleteIds] = useState(() => new Set())
     const [reschedulingActivity, setReschedulingActivity] = useState(null)
     const [query, setQuery] = useState('')
     const [showInactive, setShowInactive] = useState(false)
@@ -176,16 +176,35 @@ const Settings = () => {
         }
     }
 
-    const handleDeleteConfirm = async () => {
+    const setPendingDelete = (id, pending) => setPendingDeleteIds(prev => {
+        const next = new Set(prev)
+        if (pending) next.add(id)
+        else next.delete(id)
+        return next
+    })
+
+    // Eliminar: la tarjeta desaparece al instante y el aviso ofrece "Deshacer" unos segundos.
+    // Solo cuando el aviso se cierra sin deshacer se borra de verdad en el servidor.
+    // (Si se cierra la pestaña antes, no llega a borrarse.)
+    const handleDelete = (activity) => {
+        setPendingDelete(activity.id, true)
+        if (editingId === activity.id) setEditingId(null)
+        toast.success(`"${activity.title}" se eliminó, también de tu historial.`, {
+            action: { label: 'Deshacer', onClick: () => setPendingDelete(activity.id, false) },
+            onDismiss: () => commitDelete(activity),
+        })
+    }
+
+    const commitDelete = async (activity) => {
         try {
-            await deleteActivity(deleteDialog.id)
-            setActivities(prev => prev.filter(a => a.id !== deleteDialog.id))
-            setDeleteDialog(prev => ({ ...prev, isOpen: false }))
+            await deleteActivity(activity.id)
+            setActivities(prev => prev.filter(a => a.id !== activity.id))
             invalidateTodayProgress()
         } catch (err) {
             console.error('Error al eliminar:', err)
-            setDeleteDialog(prev => ({ ...prev, isOpen: false }))
-            toast.error(describeError(err, 'No se pudo eliminar la actividad. Inténtalo de nuevo.'))
+            toast.error(describeError(err, `No se pudo eliminar "${activity.title}". Inténtalo de nuevo.`))
+        } finally {
+            setPendingDelete(activity.id, false)
         }
     }
 
@@ -196,11 +215,12 @@ const Settings = () => {
     // Grupos: lo que se repite, lo que ocurre un solo día y lo que está apagado
     const normalizedQuery = normalizeText(query.trim())
     const isSearching = normalizedQuery.length > 0
+    const shown = activities.filter(a => !pendingDeleteIds.has(a.id))
     const visible = isSearching
-        ? activities.filter(a =>
+        ? shown.filter(a =>
             normalizeText(a.title).includes(normalizedQuery) ||
             normalizeText(a.description || '').includes(normalizedQuery))
-        : activities
+        : shown
     const routines = visible.filter(a => a.is_active && !isSpecificDate(a.schedule))
     const dated = visible
         .filter(a => a.is_active && isSpecificDate(a.schedule))
@@ -220,7 +240,7 @@ const Settings = () => {
             onSave={(updates) => handleSaveEdit(activity.id, updates)}
             onCancelEdit={() => setEditingId(null)}
             onToggle={() => handleToggleActive(activity)}
-            onDelete={() => setDeleteDialog({ isOpen: true, id: activity.id, title: activity.title })}
+            onDelete={() => handleDelete(activity)}
             isTitleTaken={isTitleTaken}
         />
     )
@@ -258,7 +278,7 @@ const Settings = () => {
                             description={loadError}
                             onRetry={retryActivities}
                         />
-                    ) : activities.length === 0 ? (
+                    ) : shown.length === 0 ? (
                         <EmptyState
                             icon={Sparkles}
                             title="No tienes actividades configuradas"
@@ -266,7 +286,7 @@ const Settings = () => {
                         />
                     ) : (
                         <>
-                            {activities.length > SEARCH_THRESHOLD && (
+                            {shown.length > SEARCH_THRESHOLD && (
                                 <ActivitySearch query={query} onChange={setQuery} />
                             )}
 
@@ -334,16 +354,6 @@ const Settings = () => {
                             onClose={() => setReschedulingActivity(null)}
                         />
                     )}
-
-                    <ConfirmDialog
-                        isOpen={deleteDialog.isOpen}
-                        onClose={() => setDeleteDialog(prev => ({ ...prev, isOpen: false }))}
-                        onConfirm={handleDeleteConfirm}
-                        title={`¿Eliminar "${deleteDialog.title}"?`}
-                        message="También desaparece de tu historial y no se puede deshacer. Si solo quieres dejar de verla un tiempo, mejor páusala."
-                        confirmText="Eliminar"
-                        cancelText="Cancelar"
-                    />
 
                 </div>
             </PageTransition>
